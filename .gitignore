@@ -1,0 +1,10 @@
+osd_disks.conf
+logs-*/
+
+# Local output and notes
+reports/
+research_notes/
+
+# Nodi aggiunti a caldo (aggiungi_nodo.sh): configurazione locale del sito
+nodi_aggiunti.conf
+nodi_aggiunti.conf.bak.*

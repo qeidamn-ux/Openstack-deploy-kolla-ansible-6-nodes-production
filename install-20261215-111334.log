@@ -1,0 +1,3310 @@
+[1;33m[SALTATO] test_render: pacchetto test funzionali non trovato[0m
+
+[0;34m######## 00_bootstrap ########[0m
+
+[0;34m=== Bootstrap 6 nodi (chiavi SSH + bond/VLAN) — v2 ===[0m
+
+[0;34m=== FASE 1 — Raggiungibilita' dei nodi ===[0m
+  [0;32m[OK][0m node01 su 10.0.10.11 (IP finale, a chiave)
+  [0;32m[OK][0m node02 su 10.0.10.12 (IP finale, a chiave)
+  [0;32m[OK][0m node03 su 10.0.10.13 (IP finale, a chiave)
+  [0;32m[OK][0m node04 su 10.0.10.14 (IP finale, a chiave)
+  [0;32m[OK][0m node05 su 10.0.10.15 (IP finale, a chiave)
+  [0;32m[OK][0m node06 su 10.0.10.16 (IP finale, a chiave)
+
+[0;34m=== FASE 2 — Deploy key SSH e accesso root senza password ===[0m
+  [0;32m[OK][0m deploy key gia' presente: /root/.ssh/id_ed25519_os_3node ((ED25519) SHA256:u8XGlMJmBD/vtcfntl6T5AF9cKZ5p7i8HRITX/dQU3Ebit)
+  [0;32m[OK][0m node01 (10.0.10.11): root a chiave gia' attivo
+  [0;32m[OK][0m node02 (10.0.10.12): root a chiave gia' attivo
+  [0;32m[OK][0m node03 (10.0.10.13): root a chiave gia' attivo
+  [0;32m[OK][0m node04 (10.0.10.14): root a chiave gia' attivo
+  [0;32m[OK][0m node05 (10.0.10.15): root a chiave gia' attivo
+  [0;32m[OK][0m node06 (10.0.10.16): root a chiave gia' attivo
+[0;32m[INFO][0m  Da qui in poi: nessuna password, solo /root/.ssh/id_ed25519_os_3node
+
+[0;34m=== FASE 4 — Cutover rete (bond + VLAN) con rollback a prova di lockout ===[0m
+  [0;32m[OK][0m node01 gia' su bond + VLAN 10 (10.0.10.11): cutover non necessario
+  [0;32m[OK][0m node02 gia' su bond + VLAN 10 (10.0.10.12): cutover non necessario
+  [0;32m[OK][0m node03 gia' su bond + VLAN 10 (10.0.10.13): cutover non necessario
+  [0;32m[OK][0m node04 gia' su bond + VLAN 10 (10.0.10.14): cutover non necessario
+  [0;32m[OK][0m node05 gia' su bond + VLAN 10 (10.0.10.15): cutover non necessario
+  [0;32m[OK][0m node06 gia' su bond + VLAN 10 (10.0.10.16): cutover non necessario
+
+[0;34m=== Nomi dei nodi — hostname e /etc/hosts ===[0m
+  [0;32m[OK][0m node01: hostname e /etc/hosts aggiornati
+  [0;32m[OK][0m node02: hostname e /etc/hosts aggiornati
+  [0;32m[OK][0m node03: hostname e /etc/hosts aggiornati
+  [0;32m[OK][0m node04: hostname e /etc/hosts aggiornati
+  [0;32m[OK][0m node05: hostname e /etc/hosts aggiornati
+  [0;32m[OK][0m node06: hostname e /etc/hosts aggiornati
+
+[0;34m=== FASE 4b — Sincronizzazione oraria (chrony) — prerequisito Ceph/Kolla ===[0m
+  [0;32m[OK][0m node01: chrony configurato (timesyncd disattivato, TZ=UTC)
+  [0;32m[OK][0m node02: chrony configurato (timesyncd disattivato, TZ=UTC)
+  [0;32m[OK][0m node03: chrony configurato (timesyncd disattivato, TZ=UTC)
+  [0;32m[OK][0m node04: chrony configurato (timesyncd disattivato, TZ=UTC)
+  [0;32m[OK][0m node05: chrony configurato (timesyncd disattivato, TZ=UTC)
+  [0;32m[OK][0m node06: chrony configurato (timesyncd disattivato, TZ=UTC)
+[0;32m[INFO][0m    attendo la convergenza del clock (max ~2 min per nodo)...
+  [0;32m[OK][0m node01: clock sincronizzato (offset < 0.05s)
+  [0;32m[OK][0m node02: clock sincronizzato (offset < 0.05s)
+  [0;32m[OK][0m node03: clock sincronizzato (offset < 0.05s)
+  [0;32m[OK][0m node04: clock sincronizzato (offset < 0.05s)
+  [0;32m[OK][0m node05: clock sincronizzato (offset < 0.05s)
+  [0;32m[OK][0m node06: clock sincronizzato (offset < 0.05s)
+
+[0;34m=== FASE 5 — Verifica rete e prerequisiti storage ===[0m
+
+[0;34m--- node01 (10.0.10.11) ---[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+  bond0: MII=up slaves=2 partner=
+    [OK] bond attivo (LAB_MODE: active-backup, LACP non atteso)
+  bond1: MII=up slaves=2 partner=
+    [OK] bond attivo (LAB_MODE: active-backup, LACP non atteso)
+  [OK] vlan10 MTU=1500
+  [OK] vlan20 MTU=9000
+  [OK] vlan30 MTU=1500
+  [OK] vlan40 MTU=9000
+  [OK] vlan50 MTU=9000
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+  [OK] jumbo node01->node02 overlay (10.0.20.12)
+  [OK] jumbo node01->node02 ceph-public (10.0.40.12)
+  [OK] jumbo node01->node02 ceph-cluster (10.0.50.12)
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+  [OK] jumbo node01->node03 overlay (10.0.20.13)
+  [OK] jumbo node01->node03 ceph-public (10.0.40.13)
+  [OK] jumbo node01->node03 ceph-cluster (10.0.50.13)
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+  [OK] jumbo node01->node04 overlay (10.0.20.14)
+  [OK] jumbo node01->node04 ceph-public (10.0.40.14)
+  [OK] jumbo node01->node04 ceph-cluster (10.0.50.14)
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+  [OK] jumbo node01->node05 overlay (10.0.20.15)
+  [OK] jumbo node01->node05 ceph-public (10.0.40.15)
+  [OK] jumbo node01->node05 ceph-cluster (10.0.50.15)
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+  [OK] jumbo node01->node06 overlay (10.0.20.16)
+  [OK] jumbo node01->node06 ceph-public (10.0.40.16)
+  [OK] jumbo node01->node06 ceph-cluster (10.0.50.16)
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+  --- dischi ---
+    sr0   368K rom  QEMU DVD-ROM
+    vda    40G disk 
+    vdb   1.9T disk 
+    vdc   1.9T disk 
+    vdd   1.9T disk 
+    vde   1.9T disk 
+    vdf   1.9T disk 
+    vdg   1.9T disk 
+    vdh   1.9T disk 
+    dischi dati (non montati): vdb vdc vdd vde vdf vdg vdh
+  [OK] 7 dischi dati visibili grezzi (controller in Non-RAID/passthrough)
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+  --- sincronizzazione oraria ---
+    sorgente=824E2B79 (host121-43-78-130.dimensionesrl.eu)  offset=0.000121260s  stato=Normal
+  [OK] clock entro 0.05s (limite skew MON Ceph)
+
+[0;34m--- node02 (10.0.10.12) ---[0m
+Warning: Permanently added '10.0.10.12' (ED25519) to the list of known hosts.
+  bond0: MII=up slaves=2 partner=
+    [OK] bond attivo (LAB_MODE: active-backup, LACP non atteso)
+  bond1: MII=up slaves=2 partner=
+    [OK] bond attivo (LAB_MODE: active-backup, LACP non atteso)
+  [OK] vlan10 MTU=1500
+  [OK] vlan20 MTU=9000
+  [OK] vlan30 MTU=1500
+  [OK] vlan40 MTU=9000
+  [OK] vlan50 MTU=9000
+Warning: Permanently added '10.0.10.12' (ED25519) to the list of known hosts.
+  [OK] jumbo node02->node01 overlay (10.0.20.11)
+  [OK] jumbo node02->node01 ceph-public (10.0.40.11)
+  [OK] jumbo node02->node01 ceph-cluster (10.0.50.11)
+Warning: Permanently added '10.0.10.12' (ED25519) to the list of known hosts.
+  [OK] jumbo node02->node03 overlay (10.0.20.13)
+  [OK] jumbo node02->node03 ceph-public (10.0.40.13)
+  [OK] jumbo node02->node03 ceph-cluster (10.0.50.13)
+Warning: Permanently added '10.0.10.12' (ED25519) to the list of known hosts.
+  [OK] jumbo node02->node04 overlay (10.0.20.14)
+  [OK] jumbo node02->node04 ceph-public (10.0.40.14)
+  [OK] jumbo node02->node04 ceph-cluster (10.0.50.14)
+Warning: Permanently added '10.0.10.12' (ED25519) to the list of known hosts.
+  [OK] jumbo node02->node05 overlay (10.0.20.15)
+  [OK] jumbo node02->node05 ceph-public (10.0.40.15)
+  [OK] jumbo node02->node05 ceph-cluster (10.0.50.15)
+Warning: Permanently added '10.0.10.12' (ED25519) to the list of known hosts.
+  [OK] jumbo node02->node06 overlay (10.0.20.16)
+  [OK] jumbo node02->node06 ceph-public (10.0.40.16)
+  [OK] jumbo node02->node06 ceph-cluster (10.0.50.16)
+Warning: Permanently added '10.0.10.12' (ED25519) to the list of known hosts.
+  --- dischi ---
+    sr0   368K rom  QEMU DVD-ROM
+    vda    40G disk 
+    vdb   1.9T disk 
+    vdc   1.9T disk 
+    vdd   1.9T disk 
+    vde   1.9T disk 
+    vdf   1.9T disk 
+    vdg   1.9T disk 
+    vdh   1.9T disk 
+    dischi dati (non montati): vdb vdc vdd vde vdf vdg vdh
+  [OK] 7 dischi dati visibili grezzi (controller in Non-RAID/passthrough)
+Warning: Permanently added '10.0.10.12' (ED25519) to the list of known hosts.
+  --- sincronizzazione oraria ---
+    sorgente=CCD8D64C (204.216.214.76)  offset=0.000980377s  stato=Normal
+  [OK] clock entro 0.05s (limite skew MON Ceph)
+
+[0;34m--- node03 (10.0.10.13) ---[0m
+Warning: Permanently added '10.0.10.13' (ED25519) to the list of known hosts.
+  bond0: MII=up slaves=2 partner=
+    [OK] bond attivo (LAB_MODE: active-backup, LACP non atteso)
+  bond1: MII=up slaves=2 partner=
+    [OK] bond attivo (LAB_MODE: active-backup, LACP non atteso)
+  [OK] vlan10 MTU=1500
+  [OK] vlan20 MTU=9000
+  [OK] vlan30 MTU=1500
+  [OK] vlan40 MTU=9000
+  [OK] vlan50 MTU=9000
+Warning: Permanently added '10.0.10.13' (ED25519) to the list of known hosts.
+  [OK] jumbo node03->node01 overlay (10.0.20.11)
+  [OK] jumbo node03->node01 ceph-public (10.0.40.11)
+  [OK] jumbo node03->node01 ceph-cluster (10.0.50.11)
+Warning: Permanently added '10.0.10.13' (ED25519) to the list of known hosts.
+  [OK] jumbo node03->node02 overlay (10.0.20.12)
+  [OK] jumbo node03->node02 ceph-public (10.0.40.12)
+  [OK] jumbo node03->node02 ceph-cluster (10.0.50.12)
+Warning: Permanently added '10.0.10.13' (ED25519) to the list of known hosts.
+  [OK] jumbo node03->node04 overlay (10.0.20.14)
+  [OK] jumbo node03->node04 ceph-public (10.0.40.14)
+  [OK] jumbo node03->node04 ceph-cluster (10.0.50.14)
+Warning: Permanently added '10.0.10.13' (ED25519) to the list of known hosts.
+  [OK] jumbo node03->node05 overlay (10.0.20.15)
+  [OK] jumbo node03->node05 ceph-public (10.0.40.15)
+  [OK] jumbo node03->node05 ceph-cluster (10.0.50.15)
+Warning: Permanently added '10.0.10.13' (ED25519) to the list of known hosts.
+  [OK] jumbo node03->node06 overlay (10.0.20.16)
+  [OK] jumbo node03->node06 ceph-public (10.0.40.16)
+  [OK] jumbo node03->node06 ceph-cluster (10.0.50.16)
+Warning: Permanently added '10.0.10.13' (ED25519) to the list of known hosts.
+  --- dischi ---
+    sr0   368K rom  QEMU DVD-ROM
+    vda    40G disk 
+    vdb   1.9T disk 
+    vdc   1.9T disk 
+    vdd   1.9T disk 
+    vde   1.9T disk 
+    vdf   1.9T disk 
+    vdg   1.9T disk 
+    vdh   1.9T disk 
+    dischi dati (non montati): vdb vdc vdd vde vdf vdg vdh
+  [OK] 7 dischi dati visibili grezzi (controller in Non-RAID/passthrough)
+Warning: Permanently added '10.0.10.13' (ED25519) to the list of known hosts.
+  --- sincronizzazione oraria ---
+    sorgente=CCD8D64C (204.216.214.76)  offset=0.000331993s  stato=Normal
+  [OK] clock entro 0.05s (limite skew MON Ceph)
+
+[0;34m--- node04 (10.0.10.14) ---[0m
+Warning: Permanently added '10.0.10.14' (ED25519) to the list of known hosts.
+  bond0: MII=up slaves=2 partner=
+    [OK] bond attivo (LAB_MODE: active-backup, LACP non atteso)
+  bond1: MII=up slaves=2 partner=
+    [OK] bond attivo (LAB_MODE: active-backup, LACP non atteso)
+  [OK] vlan10 MTU=1500
+  [OK] vlan20 MTU=9000
+  [OK] vlan30 MTU=1500
+  [OK] vlan40 MTU=9000
+  [OK] vlan50 MTU=9000
+Warning: Permanently added '10.0.10.14' (ED25519) to the list of known hosts.
+  [OK] jumbo node04->node01 overlay (10.0.20.11)
+  [OK] jumbo node04->node01 ceph-public (10.0.40.11)
+  [OK] jumbo node04->node01 ceph-cluster (10.0.50.11)
+Warning: Permanently added '10.0.10.14' (ED25519) to the list of known hosts.
+  [OK] jumbo node04->node02 overlay (10.0.20.12)
+  [OK] jumbo node04->node02 ceph-public (10.0.40.12)
+  [OK] jumbo node04->node02 ceph-cluster (10.0.50.12)
+Warning: Permanently added '10.0.10.14' (ED25519) to the list of known hosts.
+  [OK] jumbo node04->node03 overlay (10.0.20.13)
+  [OK] jumbo node04->node03 ceph-public (10.0.40.13)
+  [OK] jumbo node04->node03 ceph-cluster (10.0.50.13)
+Warning: Permanently added '10.0.10.14' (ED25519) to the list of known hosts.
+  [OK] jumbo node04->node05 overlay (10.0.20.15)
+  [OK] jumbo node04->node05 ceph-public (10.0.40.15)
+  [OK] jumbo node04->node05 ceph-cluster (10.0.50.15)
+Warning: Permanently added '10.0.10.14' (ED25519) to the list of known hosts.
+  [OK] jumbo node04->node06 overlay (10.0.20.16)
+  [OK] jumbo node04->node06 ceph-public (10.0.40.16)
+  [OK] jumbo node04->node06 ceph-cluster (10.0.50.16)
+Warning: Permanently added '10.0.10.14' (ED25519) to the list of known hosts.
+  --- dischi ---
+    sr0   368K rom  QEMU DVD-ROM
+    vda    40G disk 
+    vdb   1.9T disk 
+    vdc   1.9T disk 
+    vdd   1.9T disk 
+    vde   1.9T disk 
+    vdf   1.9T disk 
+    vdg   1.9T disk 
+    vdh   1.9T disk 
+    dischi dati (non montati): vdb vdc vdd vde vdf vdg vdh
+  [OK] 7 dischi dati visibili grezzi (controller in Non-RAID/passthrough)
+Warning: Permanently added '10.0.10.14' (ED25519) to the list of known hosts.
+  --- sincronizzazione oraria ---
+    sorgente=25F735B2 (nettuno.ntp.irh.it)  offset=0.000393099s  stato=Normal
+  [OK] clock entro 0.05s (limite skew MON Ceph)
+
+[0;34m--- node05 (10.0.10.15) ---[0m
+Warning: Permanently added '10.0.10.15' (ED25519) to the list of known hosts.
+  bond0: MII=up slaves=2 partner=
+    [OK] bond attivo (LAB_MODE: active-backup, LACP non atteso)
+  bond1: MII=up slaves=2 partner=
+    [OK] bond attivo (LAB_MODE: active-backup, LACP non atteso)
+  [OK] vlan10 MTU=1500
+  [OK] vlan20 MTU=9000
+  [OK] vlan30 MTU=1500
+  [OK] vlan40 MTU=9000
+  [OK] vlan50 MTU=9000
+Warning: Permanently added '10.0.10.15' (ED25519) to the list of known hosts.
+  [OK] jumbo node05->node01 overlay (10.0.20.11)
+  [OK] jumbo node05->node01 ceph-public (10.0.40.11)
+  [OK] jumbo node05->node01 ceph-cluster (10.0.50.11)
+Warning: Permanently added '10.0.10.15' (ED25519) to the list of known hosts.
+  [OK] jumbo node05->node02 overlay (10.0.20.12)
+  [OK] jumbo node05->node02 ceph-public (10.0.40.12)
+  [OK] jumbo node05->node02 ceph-cluster (10.0.50.12)
+Warning: Permanently added '10.0.10.15' (ED25519) to the list of known hosts.
+  [OK] jumbo node05->node03 overlay (10.0.20.13)
+  [OK] jumbo node05->node03 ceph-public (10.0.40.13)
+  [OK] jumbo node05->node03 ceph-cluster (10.0.50.13)
+Warning: Permanently added '10.0.10.15' (ED25519) to the list of known hosts.
+  [OK] jumbo node05->node04 overlay (10.0.20.14)
+  [OK] jumbo node05->node04 ceph-public (10.0.40.14)
+  [OK] jumbo node05->node04 ceph-cluster (10.0.50.14)
+Warning: Permanently added '10.0.10.15' (ED25519) to the list of known hosts.
+  [OK] jumbo node05->node06 overlay (10.0.20.16)
+  [OK] jumbo node05->node06 ceph-public (10.0.40.16)
+  [OK] jumbo node05->node06 ceph-cluster (10.0.50.16)
+Warning: Permanently added '10.0.10.15' (ED25519) to the list of known hosts.
+  --- dischi ---
+    sr0   368K rom  QEMU DVD-ROM
+    vda    40G disk 
+    vdb   1.9T disk 
+    vdc   1.9T disk 
+    vdd   1.9T disk 
+    vde   1.9T disk 
+    vdf   1.9T disk 
+    vdg   1.9T disk 
+    vdh   1.9T disk 
+    dischi dati (non montati): vdb vdc vdd vde vdf vdg vdh
+  [OK] 7 dischi dati visibili grezzi (controller in Non-RAID/passthrough)
+Warning: Permanently added '10.0.10.15' (ED25519) to the list of known hosts.
+  --- sincronizzazione oraria ---
+    sorgente=A29FC87B (time.cloudflare.com)  offset=0.000001884s  stato=Normal
+  [OK] clock entro 0.05s (limite skew MON Ceph)
+
+[0;34m--- node06 (10.0.10.16) ---[0m
+Warning: Permanently added '10.0.10.16' (ED25519) to the list of known hosts.
+  bond0: MII=up slaves=2 partner=
+    [OK] bond attivo (LAB_MODE: active-backup, LACP non atteso)
+  bond1: MII=up slaves=2 partner=
+    [OK] bond attivo (LAB_MODE: active-backup, LACP non atteso)
+  [OK] vlan10 MTU=1500
+  [OK] vlan20 MTU=9000
+  [OK] vlan30 MTU=1500
+  [OK] vlan40 MTU=9000
+  [OK] vlan50 MTU=9000
+Warning: Permanently added '10.0.10.16' (ED25519) to the list of known hosts.
+  [OK] jumbo node06->node01 overlay (10.0.20.11)
+  [OK] jumbo node06->node01 ceph-public (10.0.40.11)
+  [OK] jumbo node06->node01 ceph-cluster (10.0.50.11)
+Warning: Permanently added '10.0.10.16' (ED25519) to the list of known hosts.
+  [OK] jumbo node06->node02 overlay (10.0.20.12)
+  [OK] jumbo node06->node02 ceph-public (10.0.40.12)
+  [OK] jumbo node06->node02 ceph-cluster (10.0.50.12)
+Warning: Permanently added '10.0.10.16' (ED25519) to the list of known hosts.
+  [OK] jumbo node06->node03 overlay (10.0.20.13)
+  [OK] jumbo node06->node03 ceph-public (10.0.40.13)
+  [OK] jumbo node06->node03 ceph-cluster (10.0.50.13)
+Warning: Permanently added '10.0.10.16' (ED25519) to the list of known hosts.
+  [OK] jumbo node06->node04 overlay (10.0.20.14)
+  [OK] jumbo node06->node04 ceph-public (10.0.40.14)
+  [OK] jumbo node06->node04 ceph-cluster (10.0.50.14)
+Warning: Permanently added '10.0.10.16' (ED25519) to the list of known hosts.
+  [OK] jumbo node06->node05 overlay (10.0.20.15)
+  [OK] jumbo node06->node05 ceph-public (10.0.40.15)
+  [OK] jumbo node06->node05 ceph-cluster (10.0.50.15)
+Warning: Permanently added '10.0.10.16' (ED25519) to the list of known hosts.
+  --- dischi ---
+    sr0   368K rom  QEMU DVD-ROM
+    vda    40G disk 
+    vdb   1.9T disk 
+    vdc   1.9T disk 
+    vdd   1.9T disk 
+    vde   1.9T disk 
+    vdf   1.9T disk 
+    vdg   1.9T disk 
+    vdh   1.9T disk 
+    dischi dati (non montati): vdb vdc vdd vde vdf vdg vdh
+  [OK] 7 dischi dati visibili grezzi (controller in Non-RAID/passthrough)
+Warning: Permanently added '10.0.10.16' (ED25519) to the list of known hosts.
+  --- sincronizzazione oraria ---
+    sorgente=25F735B2 (nettuno.ntp.irh.it)  offset=0.000001400s  stato=Normal
+  [OK] clock entro 0.05s (limite skew MON Ceph)
+[0;32m[INFO][0m  Scarto orario fra i nodi (rilevante per il quorum MON Ceph):
+  [0;32m[OK][0m node01: preso come riferimento
+  [0;32m[OK][0m node02: scarto ~0.000s dal riferimento (misura compensata; chrony verifica <0.05s)
+  [0;32m[OK][0m node03: scarto ~0.000s dal riferimento (misura compensata; chrony verifica <0.05s)
+  [0;32m[OK][0m node04: scarto ~0.001s dal riferimento (misura compensata; chrony verifica <0.05s)
+  [0;32m[OK][0m node05: scarto ~0.001s dal riferimento (misura compensata; chrony verifica <0.05s)
+  [0;32m[OK][0m node06: scarto ~0.001s dal riferimento (misura compensata; chrony verifica <0.05s)
+[0;32m[INFO][0m  Egress verso gli endpoint necessari al deploy:
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+  [OK] archive.ubuntu.com:80  (pacchetti Ubuntu (chrony, docker, python))
+  [OK] security.ubuntu.com:80  (aggiornamenti di sicurezza)
+  [OK] quay.io:443  (immagini container OpenStack (02: ~GB))
+  [OK] download.docker.com:443  (Docker CE repo (01))
+  [OK] pypi.org:443  (kolla-ansible via pip (01))
+  [OK] files.pythonhosted.org:443  (wheel pip (01))
+  [OK] https://download.cirros-cloud.net/ (cirros non raggiungibile: serve solo al 03b)
+  [0;32m[OK][0m node01: egress completo
+Warning: Permanently added '10.0.10.12' (ED25519) to the list of known hosts.
+  [OK] archive.ubuntu.com:80  (pacchetti Ubuntu (chrony, docker, python))
+  [OK] security.ubuntu.com:80  (aggiornamenti di sicurezza)
+  [OK] quay.io:443  (immagini container OpenStack (02: ~GB))
+  [OK] download.docker.com:443  (Docker CE repo (01))
+  [OK] pypi.org:443  (kolla-ansible via pip (01))
+  [OK] files.pythonhosted.org:443  (wheel pip (01))
+  [OK] https://download.cirros-cloud.net/ (cirros non raggiungibile: serve solo al 03b)
+  [0;32m[OK][0m node02: egress completo
+Warning: Permanently added '10.0.10.13' (ED25519) to the list of known hosts.
+  [OK] archive.ubuntu.com:80  (pacchetti Ubuntu (chrony, docker, python))
+  [OK] security.ubuntu.com:80  (aggiornamenti di sicurezza)
+  [OK] quay.io:443  (immagini container OpenStack (02: ~GB))
+  [OK] download.docker.com:443  (Docker CE repo (01))
+  [OK] pypi.org:443  (kolla-ansible via pip (01))
+  [OK] files.pythonhosted.org:443  (wheel pip (01))
+  [OK] https://download.cirros-cloud.net/ (cirros non raggiungibile: serve solo al 03b)
+  [0;32m[OK][0m node03: egress completo
+Warning: Permanently added '10.0.10.14' (ED25519) to the list of known hosts.
+  [OK] archive.ubuntu.com:80  (pacchetti Ubuntu (chrony, docker, python))
+  [OK] security.ubuntu.com:80  (aggiornamenti di sicurezza)
+  [OK] quay.io:443  (immagini container OpenStack (02: ~GB))
+  [OK] download.docker.com:443  (Docker CE repo (01))
+  [OK] pypi.org:443  (kolla-ansible via pip (01))
+  [OK] files.pythonhosted.org:443  (wheel pip (01))
+  [OK] https://download.cirros-cloud.net/ (cirros non raggiungibile: serve solo al 03b)
+  [0;32m[OK][0m node04: egress completo
+Warning: Permanently added '10.0.10.15' (ED25519) to the list of known hosts.
+  [OK] archive.ubuntu.com:80  (pacchetti Ubuntu (chrony, docker, python))
+  [OK] security.ubuntu.com:80  (aggiornamenti di sicurezza)
+  [OK] quay.io:443  (immagini container OpenStack (02: ~GB))
+  [OK] download.docker.com:443  (Docker CE repo (01))
+  [OK] pypi.org:443  (kolla-ansible via pip (01))
+  [OK] files.pythonhosted.org:443  (wheel pip (01))
+  [OK] https://download.cirros-cloud.net/ (cirros non raggiungibile: serve solo al 03b)
+  [0;32m[OK][0m node05: egress completo
+Warning: Permanently added '10.0.10.16' (ED25519) to the list of known hosts.
+  [OK] archive.ubuntu.com:80  (pacchetti Ubuntu (chrony, docker, python))
+  [OK] security.ubuntu.com:80  (aggiornamenti di sicurezza)
+  [OK] quay.io:443  (immagini container OpenStack (02: ~GB))
+  [OK] download.docker.com:443  (Docker CE repo (01))
+  [OK] pypi.org:443  (kolla-ansible via pip (01))
+  [OK] files.pythonhosted.org:443  (wheel pip (01))
+  [OK] https://download.cirros-cloud.net/ (cirros non raggiungibile: serve solo al 03b)
+  [0;32m[OK][0m node06: egress completo
+
++--------------------------------------------------------------+
+   [OK] BOOTSTRAP BAREMETAL COMPLETATO — gate superato
++--------------------------------------------------------------+
+  Accesso   : root a chiave -> /root/.ssh/id_ed25519_os_3node  (nessuna password)
+  Nodi      : node01=10.0.10.11  node02=10.0.10.12  node03=10.0.10.13  node04=10.0.10.14  node05=10.0.10.15  node06=10.0.10.16  
+  bond0: mgmt vlan10 v10 (1500) | overlay vlan20 v20 (9000) | external vlan30 v30 (br-ex)
+  bond1: ceph-public vlan40 v40 (9000) | ceph-cluster vlan50 v50 (9000)
+  VIP API   : 10.0.10.100  (configurato piu' avanti da Kolla/Keepalived)
+
+  Prova rapida:
+    ssh -i /root/.ssh/id_ed25519_os_3node root@10.0.10.11 "hostname; ip -br a"
+
+  PROSSIMO PASSO: 01_prepare_nodes_3NODE.sh
+[0;32m[OK] 00_bootstrap[0m
+
+[0;34m######## 01_prepare ########[0m
+
+[0;34m=== 01 Preparazione nodi (Kolla 2025.1) ===[0m
+  Nodi totali : 6  (node01 node02 node03 node04 node05 node06)
+  control     : node01 node02 node03
+  MON / MGR   : node01 node02 node03  /  node01 node02
+  compute     : node04 node05 node06
+  storage/OSD : tutti (6)
+  deploy node : node01 (10.0.10.11)
+
+[0;34m=== FASE 1 — Precheck (il 00 deve aver gia' chiuso [OK]) ===[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+  [0;32m[OK][0m node01 (10.0.10.11): raggiungibile, chrony attivo
+Warning: Permanently added '10.0.10.12' (ED25519) to the list of known hosts.
+  [0;32m[OK][0m node02 (10.0.10.12): raggiungibile, chrony attivo
+Warning: Permanently added '10.0.10.13' (ED25519) to the list of known hosts.
+  [0;32m[OK][0m node03 (10.0.10.13): raggiungibile, chrony attivo
+Warning: Permanently added '10.0.10.14' (ED25519) to the list of known hosts.
+  [0;32m[OK][0m node04 (10.0.10.14): raggiungibile, chrony attivo
+Warning: Permanently added '10.0.10.15' (ED25519) to the list of known hosts.
+  [0;32m[OK][0m node05 (10.0.10.15): raggiungibile, chrony attivo
+Warning: Permanently added '10.0.10.16' (ED25519) to the list of known hosts.
+  [0;32m[OK][0m node06 (10.0.10.16): raggiungibile, chrony attivo
+
+[0;34m=== FASE 2 — Docker Engine sui nodi ===[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    installo Docker su node01...
+  [0;32m[OK][0m node01: Docker installato (Docker version 29.10.2)
+Warning: Permanently added '10.0.10.12' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    installo Docker su node02...
+  [0;32m[OK][0m node02: Docker installato (Docker version 29.10.2)
+Warning: Permanently added '10.0.10.13' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    installo Docker su node03...
+  [0;32m[OK][0m node03: Docker installato (Docker version 29.10.2)
+Warning: Permanently added '10.0.10.14' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    installo Docker su node04...
+  [0;32m[OK][0m node04: Docker installato (Docker version 29.10.2)
+Warning: Permanently added '10.0.10.15' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    installo Docker su node05...
+  [0;32m[OK][0m node05: Docker installato (Docker version 29.10.2)
+Warning: Permanently added '10.0.10.16' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    installo Docker su node06...
+  [0;32m[OK][0m node06: Docker installato (Docker version 29.10.2)
+
+[0;34m=== FASE 3 — Python3 + modulo docker sui nodi ===[0m
+  [0;32m[OK][0m node01: Python + modulo docker ok (docker-py 7.2.0)
+  [0;32m[OK][0m node02: Python + modulo docker ok (docker-py 7.2.0)
+  [0;32m[OK][0m node03: Python + modulo docker ok (docker-py 7.2.0)
+  [0;32m[OK][0m node04: Python + modulo docker ok (docker-py 7.2.0)
+  [0;32m[OK][0m node05: Python + modulo docker ok (docker-py 7.2.0)
+  [0;32m[OK][0m node06: Python + modulo docker ok (docker-py 7.2.0)
+
+[0;34m=== FASE 4 — Neutralizzo libvirt dell'host (Kolla usa il proprio in container) ===[0m
+  [0;32m[OK][0m node01: libvirt host neutralizzato (se presente)
+  [0;32m[OK][0m node02: libvirt host neutralizzato (se presente)
+  [0;32m[OK][0m node03: libvirt host neutralizzato (se presente)
+  [0;32m[OK][0m node04: libvirt host neutralizzato (se presente)
+  [0;32m[OK][0m node05: libvirt host neutralizzato (se presente)
+  [0;32m[OK][0m node06: libvirt host neutralizzato (se presente)
+
+[0;34m=== FASE 5 — Kolla-Ansible 2025.1 su node01 ===[0m
+  [0;32m[OK][0m node01: kolla-ansible 10.0.10 installato + collezioni
+
+[0;34m=== FASE 6 — Chiave SSH di node01 verso tutti i nodi ===[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+  [0;32m[OK][0m node01 -> node01: OK
+  [0;32m[OK][0m node01 -> node02: OK
+  [0;32m[OK][0m node01 -> node03: OK
+  [0;32m[OK][0m node01 -> node04: OK
+  [0;32m[OK][0m node01 -> node05: OK
+  [0;32m[OK][0m node01 -> node06: OK
+
+[0;34m=== FASE 7 — Inventory multinode dalla topologia ===[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+  [0;32m[OK][0m inventory /etc/kolla/multinode: control=3 compute=3 storage=6
+
+[0;34m=== FASE 8 — /etc/ansible/ansible.cfg ===[0m
+  [0;32m[OK][0m ansible.cfg scritto (chiave /root/.ssh/id_ed25519_kolla, forks 100)
+
+[0;34m=== FASE 9 — Verifica (kolla-ansible + raggiungibilita' Ansible) ===[0m
+  Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+  --- versioni ---
+  kolla-ansible 20.6.0
+  ansible [core 2.18.20]
+  --- ansible ping sui nodi (gruppo baremetal, no localhost) ---
+  node06 | SUCCESS => {"changed": false,"ping": "pong"}
+  node02 | SUCCESS => {"changed": false,"ping": "pong"}
+  node04 | SUCCESS => {"changed": false,"ping": "pong"}
+  node01 | SUCCESS => {"changed": false,"ping": "pong"}
+  node03 | SUCCESS => {"changed": false,"ping": "pong"}
+  node05 | SUCCESS => {"changed": false,"ping": "pong"}
+  [0;32m[OK][0m Ansible raggiunge tutti e 6 i nodi
+
++--------------------------------------------------------------+
+   [OK] 01_prepare_nodes_3NODE completato
++--------------------------------------------------------------+
+  Docker + Python       : su 6 nodi (node01 node02 node03 node04 node05 node06)
+  libvirt host          : neutralizzato (Kolla usa nova_libvirt in container)
+  Kolla-Ansible 2025.1   : su node01 (/opt/kolla-venv)
+  Inventory             : /etc/kolla/multinode (control=3 compute=3 storage=6)
+  Chiave kolla          : /root/.ssh/id_ed25519_kolla (node01 -> tutti)
+
+  PROSSIMO PASSO: 01b_setup_ceph_3NODE.sh   (MON x3, OSD x7/nodo, public+cluster)
+  poi:            02_deploy_openstack_3NODE.sh (globals: OVN + Barbican + Ceph)
+[0;32m[OK] 01_prepare[0m
+
+[0;34m######## 01b_ceph ########[0m
+
+[0;34m=== Ceph Squid + External Ceph per Kolla (6 nodi) ===[0m
+
+[0;34m=== Precheck (00 e 01 devono aver chiuso [OK]) ===[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m  [OK] node01 raggiungibile, Docker attivo, ceph-public presente
+
+[0;34m=== Analisi dischi sui nodi (sola lettura) — finestra attuale 1.70–2.10 TB ===[0m
+
+[0;32m[INFO][0m  node01 — 7 disco/hi utilizzabili come OSD (segnati con ->)
+          DISCO             TB  TIPO  MODELLO                    STATO
+          vda             0.04  rot   -                          sistema
+      ->  vdb             2.06  rot   -                          libero
+      ->  vdc             2.06  rot   -                          libero
+      ->  vdd             2.06  rot   -                          libero
+      ->  vde             2.06  rot   -                          libero
+      ->  vdf             2.06  rot   -                          libero
+      ->  vdg             2.06  rot   -                          libero
+      ->  vdh             2.06  rot   -                          libero
+
+[0;32m[INFO][0m  node02 — 7 disco/hi utilizzabili come OSD (segnati con ->)
+          DISCO             TB  TIPO  MODELLO                    STATO
+          vda             0.04  rot   -                          sistema
+      ->  vdb             2.06  rot   -                          libero
+      ->  vdc             2.06  rot   -                          libero
+      ->  vdd             2.06  rot   -                          libero
+      ->  vde             2.06  rot   -                          libero
+      ->  vdf             2.06  rot   -                          libero
+      ->  vdg             2.06  rot   -                          libero
+      ->  vdh             2.06  rot   -                          libero
+
+[0;32m[INFO][0m  node03 — 7 disco/hi utilizzabili come OSD (segnati con ->)
+          DISCO             TB  TIPO  MODELLO                    STATO
+          vda             0.04  rot   -                          sistema
+      ->  vdb             2.06  rot   -                          libero
+      ->  vdc             2.06  rot   -                          libero
+      ->  vdd             2.06  rot   -                          libero
+      ->  vde             2.06  rot   -                          libero
+      ->  vdf             2.06  rot   -                          libero
+      ->  vdg             2.06  rot   -                          libero
+      ->  vdh             2.06  rot   -                          libero
+
+[0;32m[INFO][0m  node04 — 7 disco/hi utilizzabili come OSD (segnati con ->)
+          DISCO             TB  TIPO  MODELLO                    STATO
+          vda             0.04  rot   -                          sistema
+      ->  vdb             2.06  rot   -                          libero
+      ->  vdc             2.06  rot   -                          libero
+      ->  vdd             2.06  rot   -                          libero
+      ->  vde             2.06  rot   -                          libero
+      ->  vdf             2.06  rot   -                          libero
+      ->  vdg             2.06  rot   -                          libero
+      ->  vdh             2.06  rot   -                          libero
+
+[0;32m[INFO][0m  node05 — 7 disco/hi utilizzabili come OSD (segnati con ->)
+          DISCO             TB  TIPO  MODELLO                    STATO
+          vda             0.04  rot   -                          sistema
+      ->  vdb             2.06  rot   -                          libero
+      ->  vdc             2.06  rot   -                          libero
+      ->  vdd             2.06  rot   -                          libero
+      ->  vde             2.06  rot   -                          libero
+      ->  vdf             2.06  rot   -                          libero
+      ->  vdg             2.06  rot   -                          libero
+      ->  vdh             2.06  rot   -                          libero
+
+[0;32m[INFO][0m  node06 — 7 disco/hi utilizzabili come OSD (segnati con ->)
+          DISCO             TB  TIPO  MODELLO                    STATO
+          vda             0.04  rot   -                          sistema
+      ->  vdb             2.06  rot   -                          libero
+      ->  vdc             2.06  rot   -                          libero
+      ->  vdd             2.06  rot   -                          libero
+      ->  vde             2.06  rot   -                          libero
+      ->  vdf             2.06  rot   -                          libero
+      ->  vdg             2.06  rot   -                          libero
+      ->  vdh             2.06  rot   -                          libero
+
+[0;32m[INFO][0m  [OK] dischi dati presenti su tutti i nodi: grezzo 86.59 TB, utile ~28.86 TB con replica 3 (tenersi sotto l'80%)
+
+[0;34m=== Prerequisito lvm2 sui 3 nodi ===[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node01: lvm2 ok
+Warning: Permanently added '10.0.10.12' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node02: lvm2 ok
+Warning: Permanently added '10.0.10.13' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node03: lvm2 ok
+Warning: Permanently added '10.0.10.14' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node04: lvm2 ok
+Warning: Permanently added '10.0.10.15' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node05: lvm2 ok
+Warning: Permanently added '10.0.10.16' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node06: lvm2 ok
+
+[0;34m=== Prerequisiti cifratura OSD (cryptsetup + dm_crypt) ===[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node01: cryptsetup + dm_crypt ok
+Warning: Permanently added '10.0.10.12' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node02: cryptsetup + dm_crypt ok
+Warning: Permanently added '10.0.10.13' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node03: cryptsetup + dm_crypt ok
+Warning: Permanently added '10.0.10.14' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node04: cryptsetup + dm_crypt ok
+Warning: Permanently added '10.0.10.15' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node05: cryptsetup + dm_crypt ok
+Warning: Permanently added '10.0.10.16' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node06: cryptsetup + dm_crypt ok
+
+[0;34m=== Installazione cephadm + ceph-common su node01 (repo Ubuntu) ===[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Hit:1 https://download.docker.com/linux/ubuntu noble InRelease
+Hit:2 http://archive.ubuntu.com/ubuntu noble InRelease
+Hit:3 http://archive.ubuntu.com/ubuntu noble-updates InRelease
+Hit:4 http://archive.ubuntu.com/ubuntu noble-backports InRelease
+Hit:5 http://security.ubuntu.com/ubuntu noble-security InRelease
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following additional packages will be installed:
+  libbabeltrace1 libboost-context1.83.0 libboost-filesystem1.83.0
+  libboost-iostreams1.83.0 libboost-locale1.83.0
+  libboost-program-options1.83.0 libboost-thread1.83.0 libboost-url1.83.0
+  libcephfs2 libdaxctl1 libgoogle-perftools4t64 liblua5.4-0 libndctl6
+  liboath0t64 libpmem1 libpmemobj1 librabbitmq4 librados2 libradosstriper1
+  librbd1 librdmacm1t64 libtcmalloc-minimal4t64 python3-ceph-argparse
+  python3-ceph-common python3-cephfs python3-prettytable python3-rados
+  python3-rbd python3-wcwidth
+Suggested packages:
+  ceph ceph-mds
+Recommended packages:
+  docker.io
+The following NEW packages will be installed:
+  ceph-common cephadm libbabeltrace1 libboost-context1.83.0
+  libboost-filesystem1.83.0 libboost-iostreams1.83.0 libboost-locale1.83.0
+  libboost-program-options1.83.0 libboost-thread1.83.0 libboost-url1.83.0
+  libcephfs2 libdaxctl1 libgoogle-perftools4t64 liblua5.4-0 libndctl6
+  liboath0t64 libpmem1 libpmemobj1 librabbitmq4 librados2 libradosstriper1
+  librbd1 librdmacm1t64 libtcmalloc-minimal4t64 python3-ceph-argparse
+  python3-ceph-common python3-cephfs python3-prettytable python3-rados
+  python3-rbd python3-wcwidth
+0 upgraded, 31 newly installed, 0 to remove and 2 not upgraded.
+Need to get 38.7 MB of archives.
+After this operation, 159 MB of additional disk space will be used.
+Get:1 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libboost-iostreams1.83.0 amd64 1.83.0-2.1ubuntu3.3 [260 kB]
+Get:2 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libboost-thread1.83.0 amd64 1.83.0-2.1ubuntu3.3 [276 kB]
+Get:3 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 librdmacm1t64 amd64 50.0-2ubuntu0.2 [70.7 kB]
+Get:4 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 librados2 amd64 19.2.3-0ubuntu0.24.04.3 [4041 kB]
+Get:5 http://archive.ubuntu.com/ubuntu noble/main amd64 libdaxctl1 amd64 77-2ubuntu2 [21.4 kB]
+Get:6 http://archive.ubuntu.com/ubuntu noble/main amd64 libndctl6 amd64 77-2ubuntu2 [62.8 kB]
+Get:7 http://archive.ubuntu.com/ubuntu noble/main amd64 libpmem1 amd64 1.13.1-1.1ubuntu2 [84.8 kB]
+Get:8 http://archive.ubuntu.com/ubuntu noble/main amd64 libpmemobj1 amd64 1.13.1-1.1ubuntu2 [116 kB]
+Get:9 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 librbd1 amd64 19.2.3-0ubuntu0.24.04.3 [3413 kB]
+Get:10 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 python3-ceph-argparse amd64 19.2.3-0ubuntu0.24.04.3 [46.3 kB]
+Get:11 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 python3-ceph-common all 19.2.3-0ubuntu0.24.04.3 [87.6 kB]
+Get:12 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libboost-locale1.83.0 amd64 1.83.0-2.1ubuntu3.3 [413 kB]
+Get:13 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libcephfs2 amd64 19.2.3-0ubuntu0.24.04.3 [839 kB]
+Get:14 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 python3-rados amd64 19.2.3-0ubuntu0.24.04.3 [335 kB]
+Get:15 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 python3-cephfs amd64 19.2.3-0ubuntu0.24.04.3 [178 kB]
+Get:16 http://archive.ubuntu.com/ubuntu noble/main amd64 python3-wcwidth all 0.2.5+dfsg1-1.1ubuntu1 [22.5 kB]
+Get:17 http://archive.ubuntu.com/ubuntu noble/main amd64 python3-prettytable all 3.6.0-2 [32.8 kB]
+Get:18 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 python3-rbd amd64 19.2.3-0ubuntu0.24.04.3 [320 kB]
+Get:19 http://archive.ubuntu.com/ubuntu noble/main amd64 libbabeltrace1 amd64 1.5.11-3build3 [164 kB]
+Get:20 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libboost-context1.83.0 amd64 1.83.0-2.1ubuntu3.3 [237 kB]
+Get:21 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libboost-filesystem1.83.0 amd64 1.83.0-2.1ubuntu3.3 [284 kB]
+Get:22 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libboost-program-options1.83.0 amd64 1.83.0-2.1ubuntu3.3 [321 kB]
+Get:23 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libboost-url1.83.0 amd64 1.83.0-2.1ubuntu3.3 [344 kB]
+Get:24 http://archive.ubuntu.com/ubuntu noble/main amd64 libtcmalloc-minimal4t64 amd64 2.15-3build1 [89.5 kB]
+Get:25 http://archive.ubuntu.com/ubuntu noble/main amd64 libgoogle-perftools4t64 amd64 2.15-3build1 [212 kB]
+Get:26 http://archive.ubuntu.com/ubuntu noble/main amd64 liblua5.4-0 amd64 5.4.6-3build2 [166 kB]
+Get:27 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 liboath0t64 amd64 2.6.11-2.1ubuntu0.1 [43.0 kB]
+Get:28 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 librabbitmq4 amd64 0.11.0-1ubuntu0.2 [38.3 kB]
+Get:29 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libradosstriper1 amd64 19.2.3-0ubuntu0.24.04.3 [536 kB]
+Get:30 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 ceph-common amd64 19.2.3-0ubuntu0.24.04.3 [25.5 MB]
+Get:31 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 cephadm amd64 19.2.3-0ubuntu0.24.04.3 [136 kB]
+Fetched 38.7 MB in 9s (4308 kB/s)
+Selecting previously unselected package libboost-iostreams1.83.0:amd64.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 79635 files and directories currently installed.)
+Preparing to unpack .../00-libboost-iostreams1.83.0_1.83.0-2.1ubuntu3.3_amd64.deb ...
+Unpacking libboost-iostreams1.83.0:amd64 (1.83.0-2.1ubuntu3.3) ...
+Selecting previously unselected package libboost-thread1.83.0:amd64.
+Preparing to unpack .../01-libboost-thread1.83.0_1.83.0-2.1ubuntu3.3_amd64.deb ...
+Unpacking libboost-thread1.83.0:amd64 (1.83.0-2.1ubuntu3.3) ...
+Selecting previously unselected package librdmacm1t64:amd64.
+Preparing to unpack .../02-librdmacm1t64_50.0-2ubuntu0.2_amd64.deb ...
+Unpacking librdmacm1t64:amd64 (50.0-2ubuntu0.2) ...
+Selecting previously unselected package librados2.
+Preparing to unpack .../03-librados2_19.2.3-0ubuntu0.24.04.3_amd64.deb ...
+Unpacking librados2 (19.2.3-0ubuntu0.24.04.3) ...
+Selecting previously unselected package libdaxctl1:amd64.
+Preparing to unpack .../04-libdaxctl1_77-2ubuntu2_amd64.deb ...
+Unpacking libdaxctl1:amd64 (77-2ubuntu2) ...
+Selecting previously unselected package libndctl6:amd64.
+Preparing to unpack .../05-libndctl6_77-2ubuntu2_amd64.deb ...
+Unpacking libndctl6:amd64 (77-2ubuntu2) ...
+Selecting previously unselected package libpmem1:amd64.
+Preparing to unpack .../06-libpmem1_1.13.1-1.1ubuntu2_amd64.deb ...
+Unpacking libpmem1:amd64 (1.13.1-1.1ubuntu2) ...
+Selecting previously unselected package libpmemobj1:amd64.
+Preparing to unpack .../07-libpmemobj1_1.13.1-1.1ubuntu2_amd64.deb ...
+Unpacking libpmemobj1:amd64 (1.13.1-1.1ubuntu2) ...
+Selecting previously unselected package librbd1.
+Preparing to unpack .../08-librbd1_19.2.3-0ubuntu0.24.04.3_amd64.deb ...
+Unpacking librbd1 (19.2.3-0ubuntu0.24.04.3) ...
+Selecting previously unselected package python3-ceph-argparse.
+Preparing to unpack .../09-python3-ceph-argparse_19.2.3-0ubuntu0.24.04.3_amd64.deb ...
+Unpacking python3-ceph-argparse (19.2.3-0ubuntu0.24.04.3) ...
+Selecting previously unselected package python3-ceph-common.
+Preparing to unpack .../10-python3-ceph-common_19.2.3-0ubuntu0.24.04.3_all.deb ...
+Unpacking python3-ceph-common (19.2.3-0ubuntu0.24.04.3) ...
+Selecting previously unselected package libboost-locale1.83.0:amd64.
+Preparing to unpack .../11-libboost-locale1.83.0_1.83.0-2.1ubuntu3.3_amd64.deb ...
+Unpacking libboost-locale1.83.0:amd64 (1.83.0-2.1ubuntu3.3) ...
+Selecting previously unselected package libcephfs2.
+Preparing to unpack .../12-libcephfs2_19.2.3-0ubuntu0.24.04.3_amd64.deb ...
+Unpacking libcephfs2 (19.2.3-0ubuntu0.24.04.3) ...
+Selecting previously unselected package python3-rados.
+Preparing to unpack .../13-python3-rados_19.2.3-0ubuntu0.24.04.3_amd64.deb ...
+Unpacking python3-rados (19.2.3-0ubuntu0.24.04.3) ...
+Selecting previously unselected package python3-cephfs.
+Preparing to unpack .../14-python3-cephfs_19.2.3-0ubuntu0.24.04.3_amd64.deb ...
+Unpacking python3-cephfs (19.2.3-0ubuntu0.24.04.3) ...
+Selecting previously unselected package python3-wcwidth.
+Preparing to unpack .../15-python3-wcwidth_0.2.5+dfsg1-1.1ubuntu1_all.deb ...
+Unpacking python3-wcwidth (0.2.5+dfsg1-1.1ubuntu1) ...
+Selecting previously unselected package python3-prettytable.
+Preparing to unpack .../16-python3-prettytable_3.6.0-2_all.deb ...
+Unpacking python3-prettytable (3.6.0-2) ...
+Selecting previously unselected package python3-rbd.
+Preparing to unpack .../17-python3-rbd_19.2.3-0ubuntu0.24.04.3_amd64.deb ...
+Unpacking python3-rbd (19.2.3-0ubuntu0.24.04.3) ...
+Selecting previously unselected package libbabeltrace1:amd64.
+Preparing to unpack .../18-libbabeltrace1_1.5.11-3build3_amd64.deb ...
+Unpacking libbabeltrace1:amd64 (1.5.11-3build3) ...
+Selecting previously unselected package libboost-context1.83.0:amd64.
+Preparing to unpack .../19-libboost-context1.83.0_1.83.0-2.1ubuntu3.3_amd64.deb ...
+Unpacking libboost-context1.83.0:amd64 (1.83.0-2.1ubuntu3.3) ...
+Selecting previously unselected package libboost-filesystem1.83.0:amd64.
+Preparing to unpack .../20-libboost-filesystem1.83.0_1.83.0-2.1ubuntu3.3_amd64.deb ...
+Unpacking libboost-filesystem1.83.0:amd64 (1.83.0-2.1ubuntu3.3) ...
+Selecting previously unselected package libboost-program-options1.83.0:amd64.
+Preparing to unpack .../21-libboost-program-options1.83.0_1.83.0-2.1ubuntu3.3_amd64.deb ...
+Unpacking libboost-program-options1.83.0:amd64 (1.83.0-2.1ubuntu3.3) ...
+Selecting previously unselected package libboost-url1.83.0:amd64.
+Preparing to unpack .../22-libboost-url1.83.0_1.83.0-2.1ubuntu3.3_amd64.deb ...
+Unpacking libboost-url1.83.0:amd64 (1.83.0-2.1ubuntu3.3) ...
+Selecting previously unselected package libtcmalloc-minimal4t64:amd64.
+Preparing to unpack .../23-libtcmalloc-minimal4t64_2.15-3build1_amd64.deb ...
+Unpacking libtcmalloc-minimal4t64:amd64 (2.15-3build1) ...
+Selecting previously unselected package libgoogle-perftools4t64:amd64.
+Preparing to unpack .../24-libgoogle-perftools4t64_2.15-3build1_amd64.deb ...
+Unpacking libgoogle-perftools4t64:amd64 (2.15-3build1) ...
+Selecting previously unselected package liblua5.4-0:amd64.
+Preparing to unpack .../25-liblua5.4-0_5.4.6-3build2_amd64.deb ...
+Unpacking liblua5.4-0:amd64 (5.4.6-3build2) ...
+Selecting previously unselected package liboath0t64:amd64.
+Preparing to unpack .../26-liboath0t64_2.6.11-2.1ubuntu0.1_amd64.deb ...
+Unpacking liboath0t64:amd64 (2.6.11-2.1ubuntu0.1) ...
+Selecting previously unselected package librabbitmq4:amd64.
+Preparing to unpack .../27-librabbitmq4_0.11.0-1ubuntu0.2_amd64.deb ...
+Unpacking librabbitmq4:amd64 (0.11.0-1ubuntu0.2) ...
+Selecting previously unselected package libradosstriper1.
+Preparing to unpack .../28-libradosstriper1_19.2.3-0ubuntu0.24.04.3_amd64.deb ...
+Unpacking libradosstriper1 (19.2.3-0ubuntu0.24.04.3) ...
+Selecting previously unselected package ceph-common.
+Preparing to unpack .../29-ceph-common_19.2.3-0ubuntu0.24.04.3_amd64.deb ...
+Unpacking ceph-common (19.2.3-0ubuntu0.24.04.3) ...
+Selecting previously unselected package cephadm.
+Preparing to unpack .../30-cephadm_19.2.3-0ubuntu0.24.04.3_amd64.deb ...
+Unpacking cephadm (19.2.3-0ubuntu0.24.04.3) ...
+Setting up libboost-program-options1.83.0:amd64 (1.83.0-2.1ubuntu3.3) ...
+Setting up librabbitmq4:amd64 (0.11.0-1ubuntu0.2) ...
+Setting up cephadm (19.2.3-0ubuntu0.24.04.3) ...
+Adding system user cephadm....done
+usermod: unlocking the user's password would result in a passwordless account.
+You should set a password with usermod -p to unlock this user's password.
+Setting up libboost-context1.83.0:amd64 (1.83.0-2.1ubuntu3.3) ...
+Setting up python3-ceph-argparse (19.2.3-0ubuntu0.24.04.3) ...
+Setting up libboost-thread1.83.0:amd64 (1.83.0-2.1ubuntu3.3) ...
+Setting up libboost-filesystem1.83.0:amd64 (1.83.0-2.1ubuntu3.3) ...
+Setting up libboost-url1.83.0:amd64 (1.83.0-2.1ubuntu3.3) ...
+Setting up python3-wcwidth (0.2.5+dfsg1-1.1ubuntu1) ...
+Setting up libboost-iostreams1.83.0:amd64 (1.83.0-2.1ubuntu3.3) ...
+Setting up python3-ceph-common (19.2.3-0ubuntu0.24.04.3) ...
+Setting up libtcmalloc-minimal4t64:amd64 (2.15-3build1) ...
+Setting up libdaxctl1:amd64 (77-2ubuntu2) ...
+Setting up libbabeltrace1:amd64 (1.5.11-3build3) ...
+Setting up libndctl6:amd64 (77-2ubuntu2) ...
+Setting up librdmacm1t64:amd64 (50.0-2ubuntu0.2) ...
+Setting up liblua5.4-0:amd64 (5.4.6-3build2) ...
+Setting up liboath0t64:amd64 (2.6.11-2.1ubuntu0.1) ...
+Setting up python3-prettytable (3.6.0-2) ...
+Setting up libpmem1:amd64 (1.13.1-1.1ubuntu2) ...
+Setting up librados2 (19.2.3-0ubuntu0.24.04.3) ...
+Setting up libgoogle-perftools4t64:amd64 (2.15-3build1) ...
+Setting up libboost-locale1.83.0:amd64 (1.83.0-2.1ubuntu3.3) ...
+Setting up libcephfs2 (19.2.3-0ubuntu0.24.04.3) ...
+Setting up libradosstriper1 (19.2.3-0ubuntu0.24.04.3) ...
+Setting up libpmemobj1:amd64 (1.13.1-1.1ubuntu2) ...
+Setting up librbd1 (19.2.3-0ubuntu0.24.04.3) ...
+Setting up python3-rados (19.2.3-0ubuntu0.24.04.3) ...
+Setting up python3-rbd (19.2.3-0ubuntu0.24.04.3) ...
+Setting up python3-cephfs (19.2.3-0ubuntu0.24.04.3) ...
+Setting up ceph-common (19.2.3-0ubuntu0.24.04.3) ...
+Adding group ceph....done
+Adding system user ceph....done
+Setting system user ceph properties..usermod: unlocking the user's password would result in a passwordless account.
+You should set a password with usermod -p to unlock this user's password.
+..done
+chown: cannot access '/var/log/ceph/*.log*': No such file or directory
+Created symlink /etc/systemd/system/multi-user.target.wants/ceph.target → /usr/lib/systemd/system/ceph.target.
+Created symlink /etc/systemd/system/multi-user.target.wants/rbdmap.service → /usr/lib/systemd/system/rbdmap.service.
+Processing triggers for man-db (2.12.0-4build2) ...
+Processing triggers for libc-bin (2.39-0ubuntu8.13) ...
+
+Running kernel seems to be up-to-date.
+
+No services need to be restarted.
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+ceph version 19.2.3 (c92aebb279828e9c3c1f5d24613efca272649e62) squid (stable)
+[0;32m[INFO][0m  [OK] cephadm installato
+
+[0;34m=== Bootstrap cluster Ceph (MON+MGR su node01, public+cluster net) ===[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+[INFO] immagine Ceph fissata a quay.io/ceph/ceph:v19.2.3 (allineata al ceph-common host 19.2.3)
+Verifying podman|docker is present...
+Verifying lvm2 is present...
+Verifying time synchronization is in place...
+Unit chrony.service is enabled and running
+Repeating the final host check...
+docker (/usr/bin/docker) is present
+systemctl is present
+lvcreate is present
+Unit chrony.service is enabled and running
+Host looks OK
+Cluster fsid: 26dfcb54-f875-11f1-8d7f-525400701100
+Verifying IP 10.0.40.11 port 3300 ...
+Verifying IP 10.0.40.11 port 6789 ...
+Mon IP `10.0.40.11` is in CIDR network `10.0.40.0/24`
+Mon IP `10.0.40.11` is in CIDR network `10.0.40.0/24`
+Pulling container image quay.io/ceph/ceph:v19.2.3...
+Ceph version: ceph version 19.2.3 (c92aebb279828e9c3c1f5d24613efca272649e62) squid (stable)
+Extracting ceph user uid/gid from container image...
+Creating initial keys...
+Creating initial monmap...
+Creating mon...
+Waiting for mon to start...
+Waiting for mon...
+mon is available
+Assimilating anything we can from ceph.conf...
+Generating new minimal ceph.conf...
+Restarting the monitor...
+Setting public_network to 10.0.40.0/24 in mon config section
+Setting cluster_network to 10.0.50.0/24
+Wrote config to /etc/ceph/ceph.conf
+Wrote keyring to /etc/ceph/ceph.client.admin.keyring
+Creating mgr...
+Verifying port 0.0.0.0:9283 ...
+Verifying port 0.0.0.0:8765 ...
+Waiting for mgr to start...
+Waiting for mgr...
+mgr not available, waiting (1/15)...
+mgr not available, waiting (2/15)...
+mgr not available, waiting (3/15)...
+mgr is available
+Enabling cephadm module...
+Waiting for the mgr to restart...
+Waiting for mgr epoch 5...
+mgr epoch 5 is available
+Setting orchestrator backend to cephadm...
+Generating ssh key...
+Wrote public SSH key to /etc/ceph/ceph.pub
+Adding key to root@localhost authorized_keys...
+Adding host node01...
+Deploying mon service with default placement...
+Deploying mgr service with default placement...
+Deploying crash service with default placement...
+Enabling the dashboard module...
+Waiting for the mgr to restart...
+Waiting for mgr epoch 9...
+mgr epoch 9 is available
+Generating a dashboard self-signed certificate...
+Creating initial admin user...
+Fetching dashboard port number...
+Ceph Dashboard is now available at:
+
+	     URL: https://node01.openstack.local:8443/
+	    User: admin
+	Password: Ceph@Lab2026!
+
+Enabling client.admin keyring and conf on hosts with "admin" label
+Saving cluster configuration to /var/lib/ceph/26dfcb54-f875-11f1-8d7f-525400701100/config directory
+You can access the Ceph CLI as following in case of multi-cluster or non-default config:
+
+	sudo /usr/sbin/cephadm shell --fsid 26dfcb54-f875-11f1-8d7f-525400701100 -c /etc/ceph/ceph.conf -k /etc/ceph/ceph.client.admin.keyring
+
+Or, if you are only running a single cluster on this host:
+
+	sudo /usr/sbin/cephadm shell 
+
+Please consider enabling telemetry to help improve Ceph:
+
+	ceph telemetry on
+
+For more information see:
+
+	https://docs.ceph.com/en/latest/mgr/telemetry/
+
+Bootstrap complete.
+[OK] bootstrap completato (public=10.0.40.0/24 cluster=10.0.50.0/24)
+
+[0;34m=== Memoria OSD: osd_memory_target = 4096 MB (autotune spento) ===[0m
+[0;32m[INFO][0m  [OK] osd_memory_target: 4294967296 byte
+
+[0;34m=== Aggiunta dei 6 nodi all'orchestratore (add verificato + retry) ===[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.15' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.14' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.16' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.13' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.12' (ED25519) to the list of known hosts.
+
+[0;34m=== Placement MON (3 nodi) e MGR (2 nodi) ===[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Added host 'node02' with addr '10.0.10.12'
+Added host 'node03' with addr '10.0.10.13'
+Added host 'node04' with addr '10.0.10.14'
+Added host 'node05' with addr '10.0.10.15'
+Added host 'node06' with addr '10.0.10.16'
+  host pronti: 1/6 (giro 1)
+  host pronti: 6/6 (giro 2)
+[OK] host online
+Scheduled mon update...
+[OK] apply mon (node01,node02,node03)
+Scheduled mgr update...
+[OK] apply mgr (node01,node02)
+Attendo formazione MON...
+  cluster:
+    id:     26dfcb54-f875-11f1-8d7f-525400701100
+    health: HEALTH_WARN
+            OSD count 0 < osd_pool_default_size 3
+ 
+  services:
+    mon: 1 daemons, quorum node01 (age 110s)
+    mgr: node01.fqqsln(active, since 79s)
+    osd: 0 osds: 0 up, 0 in
+ 
+  data:
+    pools:   0 pools, 0 pgs
+    objects: 0 objects, 0 B
+    usage:   0 B used, 0 B / 0 B avail
+    pgs:     
+ 
+[OK] placement completato
+
+[0;34m=== Deploy OSD — dischi 1.70–2.10 TB (modo: auto) ===[0m
+[0;32m[INFO][0m  Cifratura OSD (dm-crypt/LUKS): yes
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+[1;33m[WARN][0m    node01: cap OSD attivo -> uso 1/7 dischi (/dev/vdb )
+[0;32m[INFO][0m    node01: 1 disco/hi dati: /dev/vdb 
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Scheduled osd.osd_enc_node01 update...
+[0;32m[INFO][0m      OSD cifrati richiesti su node01 (spec osd_enc_node01)
+[1;33m[WARN][0m    node02: cap OSD attivo -> uso 1/7 dischi (/dev/vdb )
+[0;32m[INFO][0m    node02: 1 disco/hi dati: /dev/vdb 
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.12' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Scheduled osd.osd_enc_node02 update...
+[0;32m[INFO][0m      OSD cifrati richiesti su node02 (spec osd_enc_node02)
+[1;33m[WARN][0m    node03: cap OSD attivo -> uso 1/7 dischi (/dev/vdb )
+[0;32m[INFO][0m    node03: 1 disco/hi dati: /dev/vdb 
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.13' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Scheduled osd.osd_enc_node03 update...
+[0;32m[INFO][0m      OSD cifrati richiesti su node03 (spec osd_enc_node03)
+[1;33m[WARN][0m    node04: cap OSD attivo -> uso 1/7 dischi (/dev/vdb )
+[0;32m[INFO][0m    node04: 1 disco/hi dati: /dev/vdb 
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.14' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Scheduled osd.osd_enc_node04 update...
+[0;32m[INFO][0m      OSD cifrati richiesti su node04 (spec osd_enc_node04)
+[1;33m[WARN][0m    node05: cap OSD attivo -> uso 1/7 dischi (/dev/vdb )
+[0;32m[INFO][0m    node05: 1 disco/hi dati: /dev/vdb 
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.15' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Scheduled osd.osd_enc_node05 update...
+[0;32m[INFO][0m      OSD cifrati richiesti su node05 (spec osd_enc_node05)
+[1;33m[WARN][0m    node06: cap OSD attivo -> uso 1/7 dischi (/dev/vdb )
+[0;32m[INFO][0m    node06: 1 disco/hi dati: /dev/vdb 
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.16' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Scheduled osd.osd_enc_node06 update...
+[0;32m[INFO][0m      OSD cifrati richiesti su node06 (spec osd_enc_node06)
+[0;32m[INFO][0m  Attendo che gli OSD salgano (atteso 6 up)...
+  OSD up: 1/6 (giro 1)
+  OSD up: 1/6 (giro 2)
+  OSD up: 1/6 (giro 3)
+  OSD up: 1/6 (giro 4)
+  OSD up: 1/6 (giro 5)
+  OSD up: 1/6 (giro 6)
+  OSD up: 2/6 (giro 7)
+  OSD up: 2/6 (giro 8)
+  OSD up: 2/6 (giro 9)
+  OSD up: 3/6 (giro 10)
+  OSD up: 3/6 (giro 11)
+  OSD up: 3/6 (giro 12)
+  OSD up: 4/6 (giro 13)
+  OSD up: 4/6 (giro 14)
+  OSD up: 4/6 (giro 15)
+  OSD up: 4/6 (giro 16)
+  OSD up: 4/6 (giro 17)
+  OSD up: 4/6 (giro 18)
+  OSD up: 4/6 (giro 19)
+  OSD up: 4/6 (giro 20)
+  OSD up: 4/6 (giro 21)
+  OSD up: 4/6 (giro 22)
+  OSD up: 5/6 (giro 23)
+  OSD up: 5/6 (giro 24)
+  OSD up: 5/6 (giro 25)
+  OSD up: 6/6 (giro 26)
+[0;32m[INFO][0m  [OK] 6 OSD up
+
+[0;34m=== Verifica cifratura OSD (dm-crypt) ===[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node01:/dev/vdb cifrato (crypt)
+Warning: Permanently added '10.0.10.12' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node02:/dev/vdb cifrato (crypt)
+Warning: Permanently added '10.0.10.13' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node03:/dev/vdb cifrato (crypt)
+Warning: Permanently added '10.0.10.14' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node04:/dev/vdb cifrato (crypt)
+Warning: Permanently added '10.0.10.15' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node05:/dev/vdb cifrato (crypt)
+Warning: Permanently added '10.0.10.16' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node06:/dev/vdb cifrato (crypt)
+[0;32m[INFO][0m  [OK] 6/6 dischi OSD cifrati
+
+[0;34m=== Pool RBD, keyring e config Kolla (external ceph) ===[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+[OK] /etc/kolla/config popolato:
+/etc/kolla/config/cinder/ceph.conf
+/etc/kolla/config/cinder/cinder-backup/ceph.client.cinder-backup.keyring
+/etc/kolla/config/cinder/cinder-backup/ceph.client.cinder.keyring
+/etc/kolla/config/cinder/cinder-volume/ceph.client.cinder.keyring
+/etc/kolla/config/glance/ceph.client.glance.keyring
+/etc/kolla/config/glance/ceph.conf
+/etc/kolla/config/nova/ceph.client.cinder.keyring
+/etc/kolla/config/nova/ceph.client.nova.keyring
+/etc/kolla/config/nova/ceph.conf
+
+[0;34m=== Abilito i target Ceph al boot e installo il riavvio sicuro di Docker ===[0m
+[0;32m[INFO][0m    fsid: 26dfcb54-f875-11f1-8d7f-525400701100
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node01: target Ceph abilitati al boot
+Warning: Permanently added '10.0.10.12' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node02: target Ceph abilitati al boot
+Warning: Permanently added '10.0.10.13' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node03: target Ceph abilitati al boot
+Warning: Permanently added '10.0.10.14' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node04: target Ceph abilitati al boot
+Warning: Permanently added '10.0.10.15' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node05: target Ceph abilitati al boot
+Warning: Permanently added '10.0.10.16' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node06: target Ceph abilitati al boot
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node01: /usr/local/sbin/riavvia-docker-ceph installato (usarlo al posto di 'systemctl restart docker')
+Warning: Permanently added '10.0.10.12' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.12' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node02: /usr/local/sbin/riavvia-docker-ceph installato (usarlo al posto di 'systemctl restart docker')
+Warning: Permanently added '10.0.10.13' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.13' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node03: /usr/local/sbin/riavvia-docker-ceph installato (usarlo al posto di 'systemctl restart docker')
+Warning: Permanently added '10.0.10.14' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.14' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node04: /usr/local/sbin/riavvia-docker-ceph installato (usarlo al posto di 'systemctl restart docker')
+Warning: Permanently added '10.0.10.15' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.15' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node05: /usr/local/sbin/riavvia-docker-ceph installato (usarlo al posto di 'systemctl restart docker')
+Warning: Permanently added '10.0.10.16' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.16' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m    node06: /usr/local/sbin/riavvia-docker-ceph installato (usarlo al posto di 'systemctl restart docker')
+
+[0;34m=== Stato cluster ===[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+
+  cluster:
+    id:     26dfcb54-f875-11f1-8d7f-525400701100
+    health: HEALTH_OK
+ 
+  services:
+    mon: 3 daemons, quorum node01,node03,node02 (age 4m)
+    mgr: node01.fqqsln(active, since 15m), standbys: node02.ncjvdb
+    osd: 6 osds: 6 up (since 37s), 6 in (since 67s)
+ 
+  data:
+    pools:   5 pools, 5 pgs
+    objects: 10 objects, 449 KiB
+    usage:   162 MiB used, 11 TiB / 11 TiB avail
+    pgs:     5 active+clean
+ 
+  io:
+    client:   229 B/s wr, 0 op/s rd, 0 op/s wr
+ 
+
+ID   CLASS  WEIGHT    TYPE NAME        STATUS  REWEIGHT  PRI-AFF
+ -1         11.25000  root default                              
+ -3          1.87500      host node01                           
+  0    hdd   1.87500          osd.0        up   1.00000  1.00000
+ -5          1.87500      host node02                           
+  1    hdd   1.87500          osd.1        up   1.00000  1.00000
+ -7          1.87500      host node03                           
+  2    hdd   1.87500          osd.2        up   1.00000  1.00000
+ -9          1.87500      host node04                           
+  3    hdd   1.87500          osd.3        up   1.00000  1.00000
+-11          1.87500      host node05                           
+  4    hdd   1.87500          osd.4        up   1.00000  1.00000
+-13          1.87500      host node06                           
+  5    hdd   1.87500          osd.5        up   1.00000  1.00000
+
+--- RAW STORAGE ---
+CLASS    SIZE   AVAIL     USED  RAW USED  %RAW USED
+hdd    11 TiB  11 TiB  162 MiB   162 MiB          0
+TOTAL  11 TiB  11 TiB  162 MiB   162 MiB          0
+ 
+--- POOLS ---
+POOL     ID  PGS   STORED  OBJECTS     USED  %USED  MAX AVAIL
+.mgr      1    1  598 KiB        2  1.8 MiB      0    3.6 TiB
+images    2    1     19 B        2   12 KiB      0    3.6 TiB
+volumes   3    1     19 B        2   12 KiB      0    3.6 TiB
+vms       4    1     19 B        2   12 KiB      0    3.6 TiB
+backups   5    1     19 B        2   12 KiB      0    3.6 TiB
+
+POOL       SIZE  TARGET SIZE  RATE  RAW CAPACITY   RATIO  TARGET RATIO  EFFECTIVE RATIO  BIAS  PG_NUM  NEW PG_NUM  AUTOSCALE  BULK   
+.mgr     602.6k                3.0        11519G  0.0000                                  1.0       1              on         False  
+images    4096                 3.0        11519G  0.0000                                  1.0       1          32  on         False  
+volumes   4096                 3.0        11519G  0.0000                                  1.0       1          32  on         False  
+vms       4096                 3.0        11519G  0.0000                                  1.0       1          32  on         False  
+backups   4096                 3.0        11519G  0.0000                                  1.0       1          32  on         False  
+
++--------------------------------------------------------------+
+   Ceph Squid pronto — External Ceph per Kolla (6 nodi, OSD su 6)
++--------------------------------------------------------------+
+  MON     : node01,node02,node03      (public 10.0.40.0/24)
+  MGR     : node01,node02
+  OSD     : 6 totali (~1/nodo)
+  Cifratura OSD: yes (dm-crypt/LUKS; chiavi nel config-key store dei MON)
+  Reti    : public 10.0.40.0/24 | cluster 10.0.50.0/24
+  Pool    : images, volumes, vms, backups
+  Config  : /etc/kolla/config/{glance,cinder,nova}/ (ceph.conf + keyring)
+  Dashboard: https://10.0.10.11:8443  (admin / Ceph@Lab2026!)
+
+  GATE prima del 02: 'ceph -s' deve dare HEALTH_OK, mon 3 in quorum,
+  6 osds up/in. (HEALTH_WARN transitorio sui PG e' ok.)
+
+  ESPANSIONE (fase 2): dopo aver reso disponibili altri dischi (Non-RAID),
+  ri-lancia QUESTO script: aggiunge solo i dischi nuovi (quelli gia' OSD sono
+  saltati) e Ceph ribilancia da solo. L'autoscaler aumentera' i PG di conseguenza
+  (comporta rebalance: normale, si fa a caldo).
+
+  PROSSIMO PASSO: 02_deploy_openstack_3NODE.sh
+  I target Ceph sono ABILITATI al boot. Il 02 ferma Ceph prima di 'bootstrap-servers'
+  (che puo' riavviare Docker) e lo riaccende dopo. Dopo il 02, ricontrolla 'ceph -s'.
+  NON usare 'systemctl restart docker' sui nodi Ceph: usare 'riavvia-docker-ceph'
+  (un nodo alla volta), altrimenti restano processi Ceph orfani e si perde il quorum.
+[0;32m[OK] 01b_ceph[0m
+
+[0;34m######## 02_deploy ########[0m
+
+[0;34m=== 02 Deploy OpenStack 2025.1 (OVN + Barbican + Ceph) ===[0m
+  Nodi totali : 6  (node01 node02 node03 node04 node05 node06)
+  control     : node01 node02 node03
+  MON / MGR   : node01 node02 node03  /  node01 node02
+  compute     : node04 node05 node06
+  OSD Ceph    : tutti (6)
+  deploy node : node01 (10.0.10.11)
+
+[0;34m=== Precheck (00/01/01b devono aver chiuso [OK]) ===[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+  [0;32m[OK][0m Ceph: HEALTH_OK
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+  [0;32m[OK][0m keyring Ceph presenti
+  [0;32m[OK][0m virt annidata rilevata (/dev/kvm sui compute) -> Nova virt_type=kvm (accelerato)
+[0;32m[INFO][0m  copia del globals precedente: /etc/kolla/globals.yml.20261215-120733.bak
+
+[0;34m=== Generazione /etc/kolla/globals.yml (OVN + Barbican + External Ceph) ===[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+  [0;32m[OK][0m globals.yml generato
+[1;33m[WARN][0m  chiavi non generate dal 02, CONSERVATE dal globals precedente: workaround_ansible_issue_8743
+[1;33m[WARN][0m    (spostale in /etc/kolla/globals.d/ per renderle esplicite)
+
+[0;34m=== Reservation Nova per ruolo (protegge OSD e control plane) ===[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+  [0;32m[OK][0m node04: riservati 6 GB RAM, 1 CPU (compute+storage)
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+  [0;32m[OK][0m node05: riservati 6 GB RAM, 1 CPU (compute+storage)
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+  [0;32m[OK][0m node06: riservati 6 GB RAM, 1 CPU (compute+storage)
+
+[0;34m=== Override Neutron (neutron.conf: global_physnet_mtu; ml2: path_mtu) ===[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+  [0;32m[OK][0m neutron.conf: global_physnet_mtu=1558; ml2: path_mtu=1558 -> tenant 1500
+
+[0;34m=== Override Cinder (cinder.conf: timeout delle connessioni al DB) ===[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+  [0;32m[OK][0m cinder.conf: read_timeout=write_timeout=30s sulle connessioni al DB
+
+[0;34m=== Generazione password (kolla-genpwd) ===[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+WARNING: Passwords file "/etc/kolla/passwords.yml" is world-readable. The permissions will be changed.
+[OK] password pronte
+  [0;32m[OK][0m password in /etc/kolla/passwords.yml (admin in /root/admin-openrc-password.txt)
+
+[0;34m=== Prechecks Kolla ===[0m
+  [0;32m[OK][0m prechecks superati
+
+[0;34m=== Arresto di Ceph sui nodi prima di bootstrap-servers (evita processi Ceph orfani) ===[0m
+[0;32m[INFO][0m    node01: ceph-26dfcb54-f875-11f1-8d7f-525400701100.target fermo
+[0;32m[INFO][0m    node02: ceph-26dfcb54-f875-11f1-8d7f-525400701100.target fermo
+[0;32m[INFO][0m    node03: ceph-26dfcb54-f875-11f1-8d7f-525400701100.target fermo
+[0;32m[INFO][0m    node04: ceph-26dfcb54-f875-11f1-8d7f-525400701100.target fermo
+[0;32m[INFO][0m    node05: ceph-26dfcb54-f875-11f1-8d7f-525400701100.target fermo
+[0;32m[INFO][0m    node06: ceph-26dfcb54-f875-11f1-8d7f-525400701100.target fermo
+
+[0;34m=== bootstrap-servers (riconfigura Docker sui nodi) ===[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Bootstrapping servers
+[WARNING]: Invalid characters were found in group names but not replaced, use
+-vvvv to see details
+
+PLAY [Gather facts for all hosts] **********************************************
+
+TASK [Group hosts to determine when using --limit] *****************************
+ok: [node01]
+ok: [node02]
+ok: [node03]
+ok: [node04]
+ok: [node05]
+ok: [node06]
+ok: [localhost]
+
+TASK [Gather facts] ************************************************************
+[WARNING]: Could not match supplied host pattern, ignoring:
+all_using_limit_True
+ok: [localhost]
+ok: [node03]
+ok: [node06]
+ok: [node02]
+ok: [node01]
+ok: [node05]
+ok: [node04]
+
+PLAY [Gather facts for all hosts (if using --limit)] ***************************
+skipping: no hosts matched
+
+PLAY [Apply role baremetal] ****************************************************
+
+TASK [openstack.kolla.etc_hosts : Include etc-hosts.yml] ***********************
+included: /root/.ansible/collections/ansible_collections/openstack/kolla/roles/etc_hosts/tasks/etc-hosts.yml for node01, node02, node03, node04, node05, node06
+
+TASK [openstack.kolla.etc_hosts : Ensure localhost in /etc/hosts] **************
+ok: [node05]
+ok: [node02]
+ok: [node01]
+ok: [node06]
+ok: [node04]
+ok: [node03]
+
+TASK [openstack.kolla.etc_hosts : Ensure hostname does not point to 127.0.1.1 in /etc/hosts] ***
+ok: [node01]
+ok: [node02]
+ok: [node03]
+ok: [node05]
+ok: [node04]
+ok: [node06]
+
+TASK [openstack.kolla.etc_hosts : Generate /etc/hosts for all of the nodes] ****
+[WARNING]: Module remote_tmp /root/.ansible/tmp did not exist and was created
+with a mode of 0700, this may cause issues when running as another user. To
+avoid this, create the remote_tmp dir with the correct permissions manually
+changed: [node03]
+changed: [node05]
+changed: [node04]
+changed: [node06]
+changed: [node01]
+changed: [node02]
+
+TASK [openstack.kolla.etc_hosts : Check whether /etc/cloud/cloud.cfg exists] ***
+ok: [node01]
+ok: [node04]
+ok: [node02]
+ok: [node03]
+ok: [node06]
+ok: [node05]
+
+TASK [openstack.kolla.etc_hosts : Disable cloud-init manage_etc_hosts] *********
+changed: [node03]
+changed: [node02]
+changed: [node04]
+changed: [node06]
+changed: [node01]
+changed: [node05]
+
+TASK [openstack.kolla.baremetal : Ensure unprivileged users can use ping] ******
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.baremetal : Set firewall default policy] *****************
+ok: [node06]
+ok: [node01]
+ok: [node05]
+ok: [node03]
+ok: [node04]
+ok: [node02]
+
+TASK [openstack.kolla.baremetal : Check if firewalld is installed] *************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.baremetal : Disable firewalld] ***************************
+skipping: [node01] => (item=firewalld) 
+skipping: [node01]
+skipping: [node02] => (item=firewalld) 
+skipping: [node03] => (item=firewalld) 
+skipping: [node02]
+skipping: [node03]
+skipping: [node04] => (item=firewalld) 
+skipping: [node05] => (item=firewalld) 
+skipping: [node04]
+skipping: [node05]
+skipping: [node06] => (item=firewalld) 
+skipping: [node06]
+
+TASK [openstack.kolla.packages : Install packages] *****************************
+ok: [node06]
+ok: [node03]
+ok: [node01]
+ok: [node02]
+ok: [node05]
+ok: [node04]
+
+TASK [openstack.kolla.packages : Remove packages] ******************************
+changed: [node02]
+changed: [node05]
+changed: [node03]
+changed: [node06]
+changed: [node01]
+changed: [node04]
+
+TASK [openstack.kolla.docker : include_tasks] **********************************
+included: /root/.ansible/collections/ansible_collections/openstack/kolla/roles/docker/tasks/install.yml for node01, node02, node03, node04, node05, node06
+
+TASK [openstack.kolla.docker : include_tasks] **********************************
+included: /root/.ansible/collections/ansible_collections/openstack/kolla/roles/docker/tasks/repo-Debian.yml for node01, node02, node03, node04, node05, node06
+
+TASK [openstack.kolla.docker : Install CA certificates and gnupg packages] *****
+ok: [node01]
+ok: [node03]
+ok: [node02]
+ok: [node04]
+ok: [node05]
+ok: [node06]
+
+TASK [openstack.kolla.docker : Ensure apt sources list directory exists] *******
+ok: [node01]
+ok: [node05]
+ok: [node06]
+ok: [node02]
+ok: [node03]
+ok: [node04]
+
+TASK [openstack.kolla.docker : Ensure apt keyrings directory exists] ***********
+ok: [node01]
+ok: [node02]
+ok: [node04]
+ok: [node03]
+ok: [node05]
+ok: [node06]
+
+TASK [openstack.kolla.docker : Install docker apt gpg key] *********************
+ok: [node01]
+ok: [node03]
+ok: [node06]
+ok: [node02]
+ok: [node05]
+ok: [node04]
+
+TASK [openstack.kolla.docker : Install docker apt pin] *************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.docker : Ensure old docker repository absent] ************
+changed: [node02]
+changed: [node01]
+changed: [node03]
+changed: [node04]
+changed: [node05]
+changed: [node06]
+
+TASK [openstack.kolla.docker : Enable docker apt repository] *******************
+changed: [node01]
+changed: [node03]
+changed: [node05]
+changed: [node04]
+changed: [node02]
+changed: [node06]
+
+TASK [openstack.kolla.docker : Update the apt cache] ***************************
+changed: [node04]
+changed: [node05]
+changed: [node03]
+changed: [node01]
+changed: [node06]
+changed: [node02]
+
+TASK [openstack.kolla.docker : Check which containers are running] *************
+ok: [node03]
+ok: [node04]
+ok: [node01]
+ok: [node02]
+ok: [node05]
+ok: [node06]
+
+TASK [openstack.kolla.docker : Check if docker systemd unit exists] ************
+ok: [node02]
+ok: [node03]
+ok: [node01]
+ok: [node04]
+ok: [node05]
+ok: [node06]
+
+TASK [openstack.kolla.docker : Mask the docker systemd unit on Debian/Ubuntu] ***
+changed: [node01]
+changed: [node03]
+changed: [node02]
+changed: [node04]
+changed: [node05]
+changed: [node06]
+
+TASK [openstack.kolla.docker : Install packages] *******************************
+ok: [node03]
+ok: [node02]
+ok: [node05]
+ok: [node04]
+ok: [node01]
+ok: [node06]
+
+TASK [openstack.kolla.docker : Start docker] ***********************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.docker : Wait for Docker to start] ***********************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.docker : Ensure containers are running after Docker upgrade] ***
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.docker : Ensure docker config directory exists] **********
+ok: [node01]
+ok: [node02]
+ok: [node03]
+ok: [node04]
+ok: [node06]
+ok: [node05]
+
+TASK [openstack.kolla.docker : Write docker config] ****************************
+changed: [node01]
+changed: [node02]
+changed: [node03]
+changed: [node05]
+changed: [node04]
+changed: [node06]
+
+TASK [openstack.kolla.docker : meta] *******************************************
+
+TASK [openstack.kolla.docker : meta] *******************************************
+
+TASK [openstack.kolla.docker : meta] *******************************************
+
+TASK [openstack.kolla.docker : meta] *******************************************
+
+TASK [openstack.kolla.docker : meta] *******************************************
+
+TASK [openstack.kolla.docker : meta] *******************************************
+
+RUNNING HANDLER [openstack.kolla.docker : Restart docker] **********************
+changed: [node05]
+changed: [node04]
+changed: [node03]
+changed: [node02]
+changed: [node01]
+changed: [node06]
+
+TASK [openstack.kolla.docker : Get Docker API version] *************************
+ok: [node01]
+ok: [node02]
+ok: [node03]
+ok: [node05]
+ok: [node06]
+ok: [node04]
+
+TASK [openstack.kolla.docker : Parse Docker system info] ***********************
+ok: [node01]
+ok: [node02]
+ok: [node03]
+ok: [node04]
+ok: [node05]
+ok: [node06]
+
+TASK [openstack.kolla.docker : Determine if Docker uses containerd image store] ***
+ok: [node01]
+ok: [node02]
+ok: [node03]
+ok: [node04]
+ok: [node05]
+ok: [node06]
+
+TASK [openstack.kolla.docker : Copying over containerd config] *****************
+changed: [node01]
+changed: [node04]
+changed: [node03]
+changed: [node06]
+changed: [node05]
+changed: [node02]
+
+TASK [openstack.kolla.docker : Remove old docker options file] *****************
+ok: [node01]
+ok: [node03]
+ok: [node02]
+ok: [node04]
+ok: [node05]
+ok: [node06]
+
+TASK [openstack.kolla.docker : Ensure docker service directory exists] *********
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.docker : Configure docker service] ***********************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.docker : Ensure the path for CA file for private registry exists] ***
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.docker : Ensure the CA file for private registry exists] ***
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.docker : Flush handlers] *********************************
+
+TASK [openstack.kolla.docker : Flush handlers] *********************************
+
+TASK [openstack.kolla.docker : Flush handlers] *********************************
+
+TASK [openstack.kolla.docker : Flush handlers] *********************************
+
+TASK [openstack.kolla.docker : Flush handlers] *********************************
+
+TASK [openstack.kolla.docker : Flush handlers] *********************************
+
+RUNNING HANDLER [openstack.kolla.docker : Restart containerd] ******************
+changed: [node01]
+changed: [node02]
+changed: [node03]
+changed: [node06]
+changed: [node04]
+changed: [node05]
+
+TASK [openstack.kolla.docker : Start and enable docker] ************************
+ok: [node01]
+ok: [node02]
+ok: [node03]
+ok: [node04]
+ok: [node05]
+ok: [node06]
+
+TASK [openstack.kolla.docker : include_tasks] **********************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.kolla_user : Ensure groups are present] ******************
+skipping: [node01] => (item=docker) 
+skipping: [node01] => (item=sudo) 
+skipping: [node01] => (item=kolla) 
+skipping: [node02] => (item=docker) 
+skipping: [node02] => (item=sudo) 
+skipping: [node02] => (item=kolla) 
+skipping: [node01]
+skipping: [node03] => (item=docker) 
+skipping: [node02]
+skipping: [node03] => (item=sudo) 
+skipping: [node03] => (item=kolla) 
+skipping: [node04] => (item=docker) 
+skipping: [node04] => (item=sudo) 
+skipping: [node04] => (item=kolla) 
+skipping: [node03]
+skipping: [node05] => (item=docker) 
+skipping: [node05] => (item=sudo) 
+skipping: [node05] => (item=kolla) 
+skipping: [node04]
+skipping: [node05]
+skipping: [node06] => (item=docker) 
+skipping: [node06] => (item=sudo) 
+skipping: [node06] => (item=kolla) 
+skipping: [node06]
+
+TASK [openstack.kolla.kolla_user : Create kolla user] **************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.kolla_user : Add public key to kolla user authorized keys] ***
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.kolla_user : Grant kolla user passwordless sudo] *********
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.docker_sdk : Get Python] *********************************
+ok: [node01]
+ok: [node02]
+ok: [node03]
+ok: [node04]
+ok: [node05]
+ok: [node06]
+
+TASK [openstack.kolla.docker_sdk : Check if Python environment is externally managed] ***
+ok: [node01]
+ok: [node03]
+ok: [node02]
+ok: [node04]
+ok: [node05]
+ok: [node06]
+
+TASK [openstack.kolla.docker_sdk : Set docker_sdk_python_externally_managed fact] ***
+ok: [node01]
+ok: [node02]
+ok: [node03]
+ok: [node04]
+ok: [node05]
+ok: [node06]
+
+TASK [openstack.kolla.docker_sdk : include_tasks] ******************************
+included: /root/.ansible/collections/ansible_collections/openstack/kolla/roles/docker_sdk/tasks/install.yml for node01, node02, node03, node04, node05, node06
+
+TASK [openstack.kolla.docker_sdk : Ensure apt sources list directory exists] ***
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.docker_sdk : Ensure apt keyrings directory exists] *******
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.docker_sdk : Install osbpo apt gpg key] ******************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.docker_sdk : Enable osbpo apt repository] ****************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.docker_sdk : Install packages] ***************************
+changed: [node01]
+changed: [node04]
+changed: [node03]
+changed: [node02]
+changed: [node05]
+changed: [node06]
+
+TASK [openstack.kolla.docker_sdk : Check if virtualenv is a directory] *********
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.docker_sdk : Check if packaging is already installed] ****
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.docker_sdk : Install packaging into virtualenv] **********
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.docker_sdk : Install latest pip and packaging in the virtualenv] ***
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.docker_sdk : Install docker SDK for python using pip] ****
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.baremetal : Ensure node_config_directory directory exists] ***
+ok: [node01]
+changed: [node04]
+changed: [node05]
+changed: [node02]
+changed: [node03]
+changed: [node06]
+
+TASK [openstack.kolla.apparmor_libvirt : include_tasks] ************************
+included: /root/.ansible/collections/ansible_collections/openstack/kolla/roles/apparmor_libvirt/tasks/remove-profile.yml for node01, node02, node03, node04, node05, node06
+
+TASK [openstack.kolla.apparmor_libvirt : Get stat of libvirtd apparmor profile] ***
+ok: [node01]
+ok: [node02]
+ok: [node03]
+ok: [node04]
+ok: [node05]
+ok: [node06]
+
+TASK [openstack.kolla.apparmor_libvirt : Get stat of libvirtd apparmor disable profile] ***
+ok: [node01]
+ok: [node02]
+ok: [node03]
+ok: [node04]
+ok: [node06]
+ok: [node05]
+
+TASK [openstack.kolla.apparmor_libvirt : Remove apparmor profile for libvirt] ***
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.baremetal : Change state of selinux] *********************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.baremetal : Set https proxy for git] *********************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.baremetal : Set http proxy for git] **********************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+TASK [openstack.kolla.baremetal : Configure ceph for zun] **********************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+skipping: [node04]
+skipping: [node05]
+skipping: [node06]
+
+PLAY RECAP *********************************************************************
+localhost                  : ok=2    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+node01                     : ok=43   changed=12   unreachable=0    failed=0    skipped=30   rescued=0    ignored=0   
+node02                     : ok=43   changed=13   unreachable=0    failed=0    skipped=30   rescued=0    ignored=0   
+node03                     : ok=43   changed=13   unreachable=0    failed=0    skipped=30   rescued=0    ignored=0   
+node04                     : ok=43   changed=13   unreachable=0    failed=0    skipped=30   rescued=0    ignored=0   
+node05                     : ok=43   changed=13   unreachable=0    failed=0    skipped=30   rescued=0    ignored=0   
+node06                     : ok=43   changed=13   unreachable=0    failed=0    skipped=30   rescued=0    ignored=0   
+
+  [0;32m[OK][0m bootstrap-servers completato
+
+[0;34m=== Verifica/ripristino Ceph dopo bootstrap-servers ===[0m
+[0;32m[INFO][0m    daemon Ceph risollecitati su node01
+[0;32m[INFO][0m    daemon Ceph risollecitati su node02
+[0;32m[INFO][0m    daemon Ceph risollecitati su node03
+[0;32m[INFO][0m    daemon Ceph risollecitati su node04
+[0;32m[INFO][0m    daemon Ceph risollecitati su node05
+[0;32m[INFO][0m    daemon Ceph risollecitati su node06
+[0;32m[INFO][0m  Attendo che il MON risponda (sotto qemu puo' essere lento)...
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+[1;33m[WARN][0m  Ceph: HEALTH_WARN Reduced data availability: 6 pgs peering (procedo: WARN sui PG e' tollerabile)
+  [0;32m[OK][0m nessun processo Ceph orfano sui nodi
+
+[0;34m=== Pull immagini container (15-30 min, diversi GB) ===[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+Pulling Docker images
+[WARNING]: Invalid characters were found in group names but not replaced, use
+-vvvv to see details
+
+PLAY [Gather facts for all hosts] **********************************************
+
+TASK [Group hosts to determine when using --limit] *****************************
+ok: [node01]
+ok: [node02]
+ok: [node03]
+ok: [node04]
+ok: [node05]
+ok: [node06]
+ok: [localhost]
+
+TASK [Gather facts] ************************************************************
+[WARNING]: Platform linux on host localhost is using the discovered Python
+interpreter at /opt/kolla-venv/bin/python3.12, but future installation of
+another Python interpreter could change the meaning of that path. See
+https://docs.ansible.com/ansible-
+core/2.18/reference_appendices/interpreter_discovery.html for more information.
+[WARNING]: Could not match supplied host pattern, ignoring:
+all_using_limit_True
+ok: [localhost]
+ok: [node01]
+ok: [node02]
+ok: [node05]
+ok: [node03]
+ok: [node06]
+ok: [node04]
+
+PLAY [Gather facts for all hosts (if using --limit)] ***************************
+skipping: no hosts matched
+
+PLAY [Group hosts based on configuration] **************************************
+
+TASK [Group hosts based on Kolla action] ***************************************
+ok: [node01]
+ok: [node02]
+ok: [node03]
+ok: [node04]
+ok: [node05]
+ok: [node06]
+ok: [localhost]
+
+TASK [Group hosts based on enabled services] ***********************************
+ok: [node03] => (item=enable_aodh_False)
+ok: [node03] => (item=enable_barbican_True)
+ok: [node03] => (item=enable_blazar_False)
+ok: [node03] => (item=enable_ceilometer_False)
+ok: [node03] => (item=enable_ceph_rgw_False)
+ok: [node03] => (item=enable_cinder_True)
+ok: [node03] => (item=enable_cloudkitty_False)
+ok: [node03] => (item=enable_collectd_False)
+ok: [node03] => (item=enable_cyborg_False)
+ok: [node03] => (item=enable_designate_False)
+ok: [node03] => (item=enable_etcd_False)
+ok: [node03] => (item=enable_glance_True)
+ok: [node03] => (item=enable_gnocchi_False)
+ok: [node03] => (item=enable_grafana_False)
+ok: [node03] => (item=enable_hacluster_False)
+ok: [node03] => (item=enable_heat_True)
+ok: [node03] => (item=enable_horizon_True)
+ok: [node03] => (item=enable_influxdb_False)
+ok: [node03] => (item=enable_ironic_False)
+ok: [node03] => (item=enable_iscsid_False)
+ok: [node03] => (item=enable_keystone_True)
+ok: [node03] => (item=enable_kuryr_False)
+ok: [node03] => (item=enable_letsencrypt_False)
+ok: [node03] => (item=enable_loadbalancer_True)
+ok: [node03] => (item=enable_magnum_False)
+ok: [node03] => (item=enable_manila_False)
+ok: [node03] => (item=enable_mariadb_True)
+ok: [node03] => (item=enable_masakari_False)
+ok: [node03] => (item=enable_memcached_True)
+ok: [node03] => (item=enable_mistral_False)
+ok: [node03] => (item=enable_multipathd_False)
+ok: [node03] => (item=enable_neutron_True)
+ok: [node03] => (item=enable_nova_True)
+ok: [node03] => (item=enable_octavia_False)
+ok: [node03] => (item=enable_opensearch_False)
+ok: [node03] => (item=enable_opensearch_dashboards_False)
+ok: [node03] => (item=enable_openvswitch_True_enable_ovs_dpdk_False)
+ok: [node03] => (item=enable_ovn_True)
+ok: [node03] => (item=enable_placement_True)
+ok: [node03] => (item=enable_prometheus_False)
+ok: [node03] => (item=enable_rabbitmq_True)
+ok: [node03] => (item=enable_redis_True)
+ok: [node03] => (item=enable_skyline_True)
+ok: [node03] => (item=enable_tacker_False)
+ok: [node03] => (item=enable_telegraf_False)
+ok: [node03] => (item=enable_trove_False)
+ok: [node03] => (item=enable_valkey_False)
+ok: [node03] => (item=enable_venus_False)
+ok: [node03] => (item=enable_watcher_False)
+ok: [node03] => (item=enable_zun_False)
+ok: [node01] => (item=enable_aodh_False)
+ok: [node01] => (item=enable_barbican_True)
+ok: [node01] => (item=enable_blazar_False)
+ok: [node01] => (item=enable_ceilometer_False)
+ok: [node01] => (item=enable_ceph_rgw_False)
+ok: [node01] => (item=enable_cinder_True)
+ok: [node01] => (item=enable_cloudkitty_False)
+ok: [node01] => (item=enable_collectd_False)
+ok: [node01] => (item=enable_cyborg_False)
+ok: [node01] => (item=enable_designate_False)
+ok: [node01] => (item=enable_etcd_False)
+ok: [node01] => (item=enable_glance_True)
+ok: [node01] => (item=enable_gnocchi_False)
+ok: [node01] => (item=enable_grafana_False)
+ok: [node01] => (item=enable_hacluster_False)
+ok: [node01] => (item=enable_heat_True)
+ok: [node01] => (item=enable_horizon_True)
+ok: [node01] => (item=enable_influxdb_False)
+ok: [node01] => (item=enable_ironic_False)
+ok: [node01] => (item=enable_iscsid_False)
+ok: [node01] => (item=enable_keystone_True)
+ok: [node01] => (item=enable_kuryr_False)
+ok: [node01] => (item=enable_letsencrypt_False)
+ok: [node01] => (item=enable_loadbalancer_True)
+ok: [node01] => (item=enable_magnum_False)
+ok: [node01] => (item=enable_manila_False)
+ok: [node01] => (item=enable_mariadb_True)
+ok: [node01] => (item=enable_masakari_False)
+ok: [node01] => (item=enable_memcached_True)
+ok: [node01] => (item=enable_mistral_False)
+ok: [node01] => (item=enable_multipathd_False)
+ok: [node01] => (item=enable_neutron_True)
+ok: [node01] => (item=enable_nova_True)
+ok: [node01] => (item=enable_octavia_False)
+ok: [node01] => (item=enable_opensearch_False)
+ok: [node01] => (item=enable_opensearch_dashboards_False)
+ok: [node01] => (item=enable_openvswitch_True_enable_ovs_dpdk_False)
+ok: [node01] => (item=enable_ovn_True)
+ok: [node01] => (item=enable_placement_True)
+ok: [node01] => (item=enable_prometheus_False)
+ok: [node01] => (item=enable_rabbitmq_True)
+ok: [node01] => (item=enable_redis_True)
+ok: [node01] => (item=enable_skyline_True)
+ok: [node01] => (item=enable_tacker_False)
+ok: [node01] => (item=enable_telegraf_False)
+ok: [node01] => (item=enable_trove_False)
+ok: [node01] => (item=enable_valkey_False)
+ok: [node01] => (item=enable_venus_False)
+ok: [node01] => (item=enable_watcher_False)
+ok: [node01] => (item=enable_zun_False)
+ok: [node02] => (item=enable_aodh_False)
+ok: [node02] => (item=enable_barbican_True)
+ok: [node02] => (item=enable_blazar_False)
+ok: [node02] => (item=enable_ceilometer_False)
+ok: [node02] => (item=enable_ceph_rgw_False)
+ok: [node02] => (item=enable_cinder_True)
+ok: [node02] => (item=enable_cloudkitty_False)
+ok: [node02] => (item=enable_collectd_False)
+ok: [node02] => (item=enable_cyborg_False)
+ok: [node02] => (item=enable_designate_False)
+ok: [node02] => (item=enable_etcd_False)
+ok: [node02] => (item=enable_glance_True)
+ok: [node02] => (item=enable_gnocchi_False)
+ok: [node02] => (item=enable_grafana_False)
+ok: [node02] => (item=enable_hacluster_False)
+ok: [node02] => (item=enable_heat_True)
+ok: [node02] => (item=enable_horizon_True)
+ok: [node02] => (item=enable_influxdb_False)
+ok: [node02] => (item=enable_ironic_False)
+ok: [node02] => (item=enable_iscsid_False)
+ok: [node02] => (item=enable_keystone_True)
+ok: [node02] => (item=enable_kuryr_False)
+ok: [node02] => (item=enable_letsencrypt_False)
+ok: [node02] => (item=enable_loadbalancer_True)
+ok: [node02] => (item=enable_magnum_False)
+ok: [node02] => (item=enable_manila_False)
+ok: [node02] => (item=enable_mariadb_True)
+ok: [node02] => (item=enable_masakari_False)
+ok: [node02] => (item=enable_memcached_True)
+ok: [node02] => (item=enable_mistral_False)
+ok: [node02] => (item=enable_multipathd_False)
+ok: [node02] => (item=enable_neutron_True)
+ok: [node02] => (item=enable_nova_True)
+ok: [node02] => (item=enable_octavia_False)
+ok: [node02] => (item=enable_opensearch_False)
+ok: [node02] => (item=enable_opensearch_dashboards_False)
+ok: [node02] => (item=enable_openvswitch_True_enable_ovs_dpdk_False)
+ok: [node02] => (item=enable_ovn_True)
+ok: [node02] => (item=enable_placement_True)
+ok: [node02] => (item=enable_prometheus_False)
+ok: [node02] => (item=enable_rabbitmq_True)
+ok: [node02] => (item=enable_redis_True)
+ok: [node02] => (item=enable_skyline_True)
+ok: [node02] => (item=enable_tacker_False)
+ok: [node02] => (item=enable_telegraf_False)
+ok: [node02] => (item=enable_trove_False)
+ok: [node02] => (item=enable_valkey_False)
+ok: [node02] => (item=enable_venus_False)
+ok: [node02] => (item=enable_watcher_False)
+ok: [node02] => (item=enable_zun_False)
+ok: [node04] => (item=enable_aodh_False)
+ok: [node04] => (item=enable_barbican_True)
+ok: [node04] => (item=enable_blazar_False)
+ok: [node04] => (item=enable_ceilometer_False)
+ok: [node04] => (item=enable_ceph_rgw_False)
+ok: [node04] => (item=enable_cinder_True)
+ok: [node04] => (item=enable_cloudkitty_False)
+ok: [node04] => (item=enable_collectd_False)
+ok: [node04] => (item=enable_cyborg_False)
+ok: [node04] => (item=enable_designate_False)
+ok: [node04] => (item=enable_etcd_False)
+ok: [node04] => (item=enable_glance_True)
+ok: [node04] => (item=enable_gnocchi_False)
+ok: [node04] => (item=enable_grafana_False)
+ok: [node04] => (item=enable_hacluster_False)
+ok: [node04] => (item=enable_heat_True)
+ok: [node04] => (item=enable_horizon_True)
+ok: [node04] => (item=enable_influxdb_False)
+ok: [node04] => (item=enable_ironic_False)
+ok: [node04] => (item=enable_iscsid_False)
+ok: [node04] => (item=enable_keystone_True)
+ok: [node04] => (item=enable_kuryr_False)
+ok: [node04] => (item=enable_letsencrypt_False)
+ok: [node04] => (item=enable_loadbalancer_True)
+ok: [node04] => (item=enable_magnum_False)
+ok: [node04] => (item=enable_manila_False)
+ok: [node04] => (item=enable_mariadb_True)
+ok: [node04] => (item=enable_masakari_False)
+ok: [node04] => (item=enable_memcached_True)
+ok: [node04] => (item=enable_mistral_False)
+ok: [node04] => (item=enable_multipathd_False)
+ok: [node04] => (item=enable_neutron_True)
+ok: [node04] => (item=enable_nova_True)
+ok: [node04] => (item=enable_octavia_False)
+ok: [node04] => (item=enable_opensearch_False)
+[WARNING]: Could not match supplied host pattern, ignoring:
+kolla_action_precheck
+ok: [node04] => (item=enable_opensearch_dashboards_False)
+ok: [node04] => (item=enable_openvswitch_True_enable_ovs_dpdk_False)
+ok: [node04] => (item=enable_ovn_True)
+ok: [node04] => (item=enable_placement_True)
+ok: [node04] => (item=enable_prometheus_False)
+ok: [node04] => (item=enable_rabbitmq_True)
+ok: [node04] => (item=enable_redis_True)
+ok: [node04] => (item=enable_skyline_True)
+ok: [node04] => (item=enable_tacker_False)
+ok: [node04] => (item=enable_telegraf_False)
+ok: [node04] => (item=enable_trove_False)
+ok: [node04] => (item=enable_valkey_False)
+ok: [node04] => (item=enable_venus_False)
+ok: [node04] => (item=enable_watcher_False)
+ok: [node04] => (item=enable_zun_False)
+ok: [localhost] => (item=enable_aodh_False)
+ok: [localhost] => (item=enable_barbican_True)
+ok: [localhost] => (item=enable_blazar_False)
+ok: [localhost] => (item=enable_ceilometer_False)
+ok: [localhost] => (item=enable_ceph_rgw_False)
+ok: [localhost] => (item=enable_cinder_True)
+ok: [localhost] => (item=enable_cloudkitty_False)
+ok: [localhost] => (item=enable_collectd_False)
+ok: [localhost] => (item=enable_cyborg_False)
+ok: [localhost] => (item=enable_designate_False)
+ok: [localhost] => (item=enable_etcd_False)
+ok: [localhost] => (item=enable_glance_True)
+ok: [localhost] => (item=enable_gnocchi_False)
+ok: [localhost] => (item=enable_grafana_False)
+ok: [localhost] => (item=enable_hacluster_False)
+ok: [localhost] => (item=enable_heat_True)
+ok: [localhost] => (item=enable_horizon_True)
+ok: [localhost] => (item=enable_influxdb_False)
+ok: [localhost] => (item=enable_ironic_False)
+ok: [localhost] => (item=enable_iscsid_False)
+ok: [localhost] => (item=enable_keystone_True)
+ok: [localhost] => (item=enable_kuryr_False)
+ok: [localhost] => (item=enable_letsencrypt_False)
+ok: [localhost] => (item=enable_loadbalancer_True)
+ok: [localhost] => (item=enable_magnum_False)
+ok: [localhost] => (item=enable_manila_False)
+ok: [localhost] => (item=enable_mariadb_True)
+ok: [localhost] => (item=enable_masakari_False)
+ok: [localhost] => (item=enable_memcached_True)
+ok: [localhost] => (item=enable_mistral_False)
+ok: [localhost] => (item=enable_multipathd_False)
+ok: [localhost] => (item=enable_neutron_True)
+ok: [localhost] => (item=enable_nova_True)
+ok: [localhost] => (item=enable_octavia_False)
+ok: [localhost] => (item=enable_opensearch_False)
+ok: [localhost] => (item=enable_opensearch_dashboards_False)
+ok: [localhost] => (item=enable_openvswitch_True_enable_ovs_dpdk_False)
+ok: [localhost] => (item=enable_ovn_True)
+ok: [localhost] => (item=enable_placement_True)
+ok: [localhost] => (item=enable_prometheus_False)
+ok: [localhost] => (item=enable_rabbitmq_True)
+ok: [localhost] => (item=enable_redis_True)
+ok: [localhost] => (item=enable_skyline_True)
+ok: [localhost] => (item=enable_tacker_False)
+ok: [localhost] => (item=enable_telegraf_False)
+ok: [localhost] => (item=enable_trove_False)
+ok: [localhost] => (item=enable_valkey_False)
+ok: [localhost] => (item=enable_venus_False)
+ok: [localhost] => (item=enable_watcher_False)
+ok: [localhost] => (item=enable_zun_False)
+ok: [node06] => (item=enable_aodh_False)
+ok: [node06] => (item=enable_barbican_True)
+ok: [node06] => (item=enable_blazar_False)
+ok: [node06] => (item=enable_ceilometer_False)
+ok: [node06] => (item=enable_ceph_rgw_False)
+ok: [node06] => (item=enable_cinder_True)
+ok: [node06] => (item=enable_cloudkitty_False)
+ok: [node06] => (item=enable_collectd_False)
+ok: [node06] => (item=enable_cyborg_False)
+ok: [node06] => (item=enable_designate_False)
+ok: [node06] => (item=enable_etcd_False)
+ok: [node06] => (item=enable_glance_True)
+ok: [node06] => (item=enable_gnocchi_False)
+ok: [node06] => (item=enable_grafana_False)
+ok: [node06] => (item=enable_hacluster_False)
+ok: [node06] => (item=enable_heat_True)
+ok: [node06] => (item=enable_horizon_True)
+ok: [node06] => (item=enable_influxdb_False)
+ok: [node06] => (item=enable_ironic_False)
+ok: [node06] => (item=enable_iscsid_False)
+ok: [node06] => (item=enable_keystone_True)
+ok: [node06] => (item=enable_kuryr_False)
+ok: [node06] => (item=enable_letsencrypt_False)
+ok: [node06] => (item=enable_loadbalancer_True)
+ok: [node06] => (item=enable_magnum_False)
+ok: [node06] => (item=enable_manila_False)
+ok: [node06] => (item=enable_mariadb_True)
+ok: [node06] => (item=enable_masakari_False)
+ok: [node06] => (item=enable_memcached_True)
+ok: [node06] => (item=enable_mistral_False)
+ok: [node06] => (item=enable_multipathd_False)
+ok: [node06] => (item=enable_neutron_True)
+ok: [node06] => (item=enable_nova_True)
+ok: [node06] => (item=enable_octavia_False)
+ok: [node06] => (item=enable_opensearch_False)
+ok: [node06] => (item=enable_opensearch_dashboards_False)
+ok: [node06] => (item=enable_openvswitch_True_enable_ovs_dpdk_False)
+ok: [node06] => (item=enable_ovn_True)
+ok: [node06] => (item=enable_placement_True)
+ok: [node06] => (item=enable_prometheus_False)
+ok: [node06] => (item=enable_rabbitmq_True)
+ok: [node06] => (item=enable_redis_True)
+ok: [node06] => (item=enable_skyline_True)
+ok: [node06] => (item=enable_tacker_False)
+ok: [node06] => (item=enable_telegraf_False)
+ok: [node06] => (item=enable_trove_False)
+ok: [node06] => (item=enable_valkey_False)
+ok: [node06] => (item=enable_venus_False)
+ok: [node06] => (item=enable_watcher_False)
+ok: [node06] => (item=enable_zun_False)
+ok: [node05] => (item=enable_aodh_False)
+ok: [node05] => (item=enable_barbican_True)
+ok: [node05] => (item=enable_blazar_False)
+ok: [node05] => (item=enable_ceilometer_False)
+ok: [node05] => (item=enable_ceph_rgw_False)
+ok: [node05] => (item=enable_cinder_True)
+ok: [node05] => (item=enable_cloudkitty_False)
+ok: [node05] => (item=enable_collectd_False)
+ok: [node05] => (item=enable_cyborg_False)
+ok: [node05] => (item=enable_designate_False)
+ok: [node05] => (item=enable_etcd_False)
+ok: [node05] => (item=enable_glance_True)
+ok: [node05] => (item=enable_gnocchi_False)
+ok: [node05] => (item=enable_grafana_False)
+ok: [node05] => (item=enable_hacluster_False)
+ok: [node05] => (item=enable_heat_True)
+ok: [node05] => (item=enable_horizon_True)
+ok: [node05] => (item=enable_influxdb_False)
+ok: [node05] => (item=enable_ironic_False)
+ok: [node05] => (item=enable_iscsid_False)
+ok: [node05] => (item=enable_keystone_True)
+ok: [node05] => (item=enable_kuryr_False)
+ok: [node05] => (item=enable_letsencrypt_False)
+ok: [node05] => (item=enable_loadbalancer_True)
+ok: [node05] => (item=enable_magnum_False)
+ok: [node05] => (item=enable_manila_False)
+ok: [node05] => (item=enable_mariadb_True)
+ok: [node05] => (item=enable_masakari_False)
+ok: [node05] => (item=enable_memcached_True)
+ok: [node05] => (item=enable_mistral_False)
+ok: [node05] => (item=enable_multipathd_False)
+ok: [node05] => (item=enable_neutron_True)
+ok: [node05] => (item=enable_nova_True)
+ok: [node05] => (item=enable_octavia_False)
+ok: [node05] => (item=enable_opensearch_False)
+ok: [node05] => (item=enable_opensearch_dashboards_False)
+ok: [node05] => (item=enable_openvswitch_True_enable_ovs_dpdk_False)
+ok: [node05] => (item=enable_ovn_True)
+ok: [node05] => (item=enable_placement_True)
+ok: [node05] => (item=enable_prometheus_False)
+ok: [node05] => (item=enable_rabbitmq_True)
+ok: [node05] => (item=enable_redis_True)
+ok: [node05] => (item=enable_skyline_True)
+ok: [node05] => (item=enable_tacker_False)
+ok: [node05] => (item=enable_telegraf_False)
+ok: [node05] => (item=enable_trove_False)
+ok: [node05] => (item=enable_valkey_False)
+ok: [node05] => (item=enable_venus_False)
+ok: [node05] => (item=enable_watcher_False)
+ok: [node05] => (item=enable_zun_False)
+
+PLAY [Apply role prechecks] ****************************************************
+skipping: no hosts matched
+
+PLAY [Apply role common] *******************************************************
+
+TASK [common : include_tasks] **************************************************
+included: /opt/kolla-venv/share/kolla-ansible/ansible/roles/common/tasks/pull.yml for node01, node02, node03, node04, node05, node06
+
+TASK [service-images-pull : common | Pull images] ******************************
+changed: [node04] => (item=fluentd)
+changed: [node05] => (item=fluentd)
+changed: [node06] => (item=fluentd)
+changed: [node02] => (item=fluentd)
+changed: [node01] => (item=fluentd)
+changed: [node03] => (item=fluentd)
+changed: [node02] => (item=kolla-toolbox)
+changed: [node02] => (item=cron)
+changed: [node04] => (item=kolla-toolbox)
+changed: [node05] => (item=kolla-toolbox)
+changed: [node04] => (item=cron)
+changed: [node05] => (item=cron)
+changed: [node01] => (item=kolla-toolbox)
+changed: [node06] => (item=kolla-toolbox)
+changed: [node03] => (item=kolla-toolbox)
+changed: [node01] => (item=cron)
+changed: [node06] => (item=cron)
+changed: [node03] => (item=cron)
+
+PLAY [Apply role loadbalancer] *************************************************
+
+TASK [loadbalancer : include_tasks] ********************************************
+included: /opt/kolla-venv/share/kolla-ansible/ansible/roles/loadbalancer/tasks/pull.yml for node01, node02, node03
+
+TASK [service-images-pull : loadbalancer | Pull images] ************************
+changed: [node03] => (item=haproxy)
+changed: [node01] => (item=haproxy)
+changed: [node02] => (item=haproxy)
+changed: [node01] => (item=proxysql)
+changed: [node03] => (item=proxysql)
+changed: [node02] => (item=proxysql)
+changed: [node01] => (item=keepalived)
+changed: [node03] => (item=keepalived)
+changed: [node02] => (item=keepalived)
+
+TASK [include_role : aodh] *****************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : barbican] *************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : blazar] ***************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : ceph-rgw] *************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : cinder] ***************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : cloudkitty] ***********************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : cyborg] ***************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : designate] ************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : etcd] *****************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : glance] ***************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : gnocchi] **************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : grafana] **************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : heat] *****************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : horizon] **************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : influxdb] *************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : ironic] ***************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : keystone] *************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : letsencrypt] **********************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : magnum] ***************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : manila] ***************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : mariadb] **************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : masakari] *************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : memcached] ************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : mistral] **************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : neutron] **************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : placement] ************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : nova] *****************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : nova-cell] ************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : octavia] **************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : opensearch] ***********************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : prometheus] ***********************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : rabbitmq] *************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : skyline] **************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : tacker] ***************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : trove] ****************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : venus] ****************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : watcher] **************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : zun] ******************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [include_role : loadbalancer] *********************************************
+skipping: [node01]
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_letsencrypt_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_collectd_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_influxdb_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_telegraf_True
+skipping: [node02]
+skipping: [node03]
+
+PLAY [Apply role letsencrypt] **************************************************
+skipping: no hosts matched
+
+PLAY [Apply role collectd] *****************************************************
+skipping: no hosts matched
+
+PLAY [Apply role influxdb] *****************************************************
+skipping: no hosts matched
+
+PLAY [Apply role telegraf] *****************************************************
+skipping: no hosts matched
+
+PLAY [Apply role redis] ********************************************************
+
+TASK [redis : include_tasks] ***************************************************
+included: /opt/kolla-venv/share/kolla-ansible/ansible/roles/redis/tasks/pull.yml for node01, node02, node03
+
+TASK [service-images-pull : redis | Pull images] *******************************
+[WARNING]: Could not match supplied host pattern, ignoring: enable_valkey_True
+changed: [node01] => (item=redis)
+changed: [node03] => (item=redis)
+changed: [node02] => (item=redis)
+changed: [node03] => (item=redis-sentinel)
+changed: [node01] => (item=redis-sentinel)
+changed: [node02] => (item=redis-sentinel)
+
+PLAY [Apply role valkey] *******************************************************
+skipping: no hosts matched
+
+PLAY [Apply role mariadb] ******************************************************
+
+TASK [mariadb : Group MariaDB hosts based on shards] ***************************
+ok: [node01] => (item=node01)
+ok: [node01] => (item=node02)
+ok: [node01] => (item=node03)
+
+TASK [mariadb : include_tasks] *************************************************
+included: /opt/kolla-venv/share/kolla-ansible/ansible/roles/mariadb/tasks/pull.yml for node01, node02, node03
+
+TASK [service-images-pull : mariadb | Pull images] *****************************
+[WARNING]: Could not match supplied host pattern, ignoring: mariadb_restart
+[WARNING]: Could not match supplied host pattern, ignoring: mariadb_start
+[WARNING]: Could not match supplied host pattern, ignoring:
+mariadb_bootstrap_restart
+changed: [node02] => (item=mariadb)
+changed: [node01] => (item=mariadb)
+changed: [node03] => (item=mariadb)
+
+PLAY [Restart mariadb services] ************************************************
+skipping: no hosts matched
+
+PLAY [Start mariadb services] **************************************************
+skipping: no hosts matched
+
+PLAY [Restart bootstrap mariadb service] ***************************************
+skipping: no hosts matched
+
+PLAY [Apply mariadb post-configuration] ****************************************
+
+TASK [Include mariadb post-deploy.yml] *****************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [Include mariadb post-upgrade.yml] ****************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+PLAY [Apply role memcached] ****************************************************
+
+TASK [memcached : include_tasks] ***********************************************
+included: /opt/kolla-venv/share/kolla-ansible/ansible/roles/memcached/tasks/pull.yml for node01, node02, node03
+
+TASK [service-images-pull : memcached | Pull images] ***************************
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_prometheus_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_iscsid_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_multipathd_True
+changed: [node03] => (item=memcached)
+changed: [node01] => (item=memcached)
+changed: [node02] => (item=memcached)
+
+PLAY [Apply role prometheus] ***************************************************
+skipping: no hosts matched
+
+PLAY [Apply role iscsi] ********************************************************
+skipping: no hosts matched
+
+PLAY [Apply role multipathd] ***************************************************
+skipping: no hosts matched
+
+PLAY [Apply role rabbitmq] *****************************************************
+
+TASK [rabbitmq : include_tasks] ************************************************
+included: /opt/kolla-venv/share/kolla-ansible/ansible/roles/rabbitmq/tasks/pull.yml for node01, node02, node03
+
+TASK [service-images-pull : rabbitmq | Pull images] ****************************
+[WARNING]: Could not match supplied host pattern, ignoring: rabbitmq_restart
+changed: [node02] => (item=rabbitmq)
+changed: [node01] => (item=rabbitmq)
+changed: [node03] => (item=rabbitmq)
+
+PLAY [Restart rabbitmq services] ***********************************************
+skipping: no hosts matched
+
+PLAY [Apply rabbitmq post-configuration] ***************************************
+
+TASK [Include rabbitmq post-deploy.yml] ****************************************
+skipping: [node01]
+[WARNING]: Could not match supplied host pattern, ignoring: enable_etcd_True
+skipping: [node02]
+skipping: [node03]
+
+PLAY [Apply role etcd] *********************************************************
+skipping: no hosts matched
+
+PLAY [Apply role keystone] *****************************************************
+
+TASK [keystone : include_tasks] ************************************************
+included: /opt/kolla-venv/share/kolla-ansible/ansible/roles/keystone/tasks/pull.yml for node01, node02, node03
+
+TASK [service-images-pull : keystone | Pull images] ****************************
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_opensearch_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_ceph_rgw_True
+changed: [node02] => (item=keystone)
+changed: [node02] => (item=keystone-ssh)
+changed: [node02] => (item=keystone-fernet)
+changed: [node01] => (item=keystone)
+changed: [node03] => (item=keystone)
+changed: [node01] => (item=keystone-ssh)
+changed: [node03] => (item=keystone-ssh)
+changed: [node01] => (item=keystone-fernet)
+changed: [node03] => (item=keystone-fernet)
+
+PLAY [Apply role opensearch] ***************************************************
+skipping: no hosts matched
+
+PLAY [Apply role ceph-rgw] *****************************************************
+skipping: no hosts matched
+
+PLAY [Apply role glance] *******************************************************
+
+TASK [glance : include_tasks] **************************************************
+included: /opt/kolla-venv/share/kolla-ansible/ansible/roles/glance/tasks/pull.yml for node01, node02, node03
+
+TASK [service-images-pull : glance | Pull images] ******************************
+[WARNING]: Could not match supplied host pattern, ignoring: enable_ironic_True
+changed: [node02] => (item=glance-api)
+changed: [node03] => (item=glance-api)
+changed: [node01] => (item=glance-api)
+
+PLAY [Apply role ironic] *******************************************************
+skipping: no hosts matched
+
+PLAY [Apply role cinder] *******************************************************
+
+TASK [cinder : include_tasks] **************************************************
+included: /opt/kolla-venv/share/kolla-ansible/ansible/roles/cinder/tasks/pull.yml for node01, node02, node03, node04, node05, node06
+
+TASK [service-images-pull : cinder | Pull images] ******************************
+changed: [node01] => (item=cinder-api)
+changed: [node01] => (item=cinder-scheduler)
+changed: [node01] => (item=cinder-volume)
+changed: [node01] => (item=cinder-backup)
+changed: [node02] => (item=cinder-api)
+changed: [node02] => (item=cinder-scheduler)
+changed: [node02] => (item=cinder-volume)
+changed: [node02] => (item=cinder-backup)
+changed: [node03] => (item=cinder-api)
+changed: [node03] => (item=cinder-scheduler)
+changed: [node03] => (item=cinder-volume)
+changed: [node03] => (item=cinder-backup)
+changed: [node04] => (item=cinder-volume)
+changed: [node05] => (item=cinder-volume)
+changed: [node04] => (item=cinder-backup)
+changed: [node05] => (item=cinder-backup)
+changed: [node06] => (item=cinder-volume)
+changed: [node06] => (item=cinder-backup)
+
+PLAY [Apply role placement] ****************************************************
+
+TASK [placement : include_tasks] ***********************************************
+included: /opt/kolla-venv/share/kolla-ansible/ansible/roles/placement/tasks/pull.yml for node01, node02, node03
+
+TASK [service-images-pull : placement | Pull images] ***************************
+changed: [node03] => (item=placement-api)
+changed: [node01] => (item=placement-api)
+changed: [node02] => (item=placement-api)
+
+PLAY [Apply role openvswitch] **************************************************
+
+TASK [openvswitch : include_tasks] *********************************************
+included: /opt/kolla-venv/share/kolla-ansible/ansible/roles/openvswitch/tasks/pull.yml for node01, node02, node03, node04, node05, node06
+
+TASK [service-images-pull : openvswitch | Pull images] *************************
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_openvswitch_True_enable_ovs_dpdk_True
+changed: [node02] => (item=openvswitch-db-server)
+changed: [node05] => (item=openvswitch-db-server)
+changed: [node01] => (item=openvswitch-db-server)
+changed: [node04] => (item=openvswitch-db-server)
+changed: [node03] => (item=openvswitch-db-server)
+changed: [node06] => (item=openvswitch-db-server)
+changed: [node02] => (item=openvswitch-vswitchd)
+changed: [node05] => (item=openvswitch-vswitchd)
+changed: [node01] => (item=openvswitch-vswitchd)
+changed: [node04] => (item=openvswitch-vswitchd)
+changed: [node03] => (item=openvswitch-vswitchd)
+changed: [node06] => (item=openvswitch-vswitchd)
+
+PLAY [Apply role ovs-dpdk] *****************************************************
+skipping: no hosts matched
+
+PLAY [Apply role ovn-controller] ***********************************************
+
+TASK [ovn-controller : include_tasks] ******************************************
+included: /opt/kolla-venv/share/kolla-ansible/ansible/roles/ovn-controller/tasks/pull.yml for node01, node02, node03, node04, node05, node06
+
+TASK [service-images-pull : ovn_controller | Pull images] **********************
+changed: [node06] => (item=ovn-controller)
+changed: [node05] => (item=ovn-controller)
+changed: [node04] => (item=ovn-controller)
+changed: [node02] => (item=ovn-controller)
+changed: [node01] => (item=ovn-controller)
+changed: [node03] => (item=ovn-controller)
+
+PLAY [Apply role ovn-db] *******************************************************
+
+TASK [ovn-db : include_tasks] **************************************************
+included: /opt/kolla-venv/share/kolla-ansible/ansible/roles/ovn-db/tasks/pull.yml for node01, node02, node03
+
+TASK [service-images-pull : ovn_db | Pull images] ******************************
+changed: [node01] => (item=ovn-northd)
+changed: [node02] => (item=ovn-northd)
+changed: [node03] => (item=ovn-northd)
+changed: [node01] => (item=ovn-nb-db)
+changed: [node02] => (item=ovn-nb-db)
+changed: [node03] => (item=ovn-nb-db)
+changed: [node02] => (item=ovn-sb-db)
+changed: [node03] => (item=ovn-sb-db)
+changed: [node01] => (item=ovn-sb-db)
+changed: [node03] => (item=ovn-sb-db-relay)
+changed: [node02] => (item=ovn-sb-db-relay)
+changed: [node01] => (item=ovn-sb-db-relay)
+
+PLAY [Bootstrap nova API databases] ********************************************
+
+TASK [Bootstrap deploy] ********************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [Bootstrap upgrade] *******************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+PLAY [Bootstrap nova cell databases] *******************************************
+
+TASK [Bootstrap deploy] ********************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+TASK [Bootstrap upgrade] *******************************************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+PLAY [Apply role nova] *********************************************************
+
+TASK [nova : include_tasks] ****************************************************
+included: /opt/kolla-venv/share/kolla-ansible/ansible/roles/nova/tasks/pull.yml for node01, node02, node03
+
+TASK [service-images-pull : nova | Pull images] ********************************
+changed: [node02] => (item=nova-api)
+ok: [node02] => (item=nova-metadata)
+changed: [node02] => (item=nova-scheduler)
+changed: [node01] => (item=nova-api)
+changed: [node03] => (item=nova-api)
+ok: [node01] => (item=nova-metadata)
+ok: [node03] => (item=nova-metadata)
+changed: [node01] => (item=nova-scheduler)
+changed: [node03] => (item=nova-scheduler)
+
+PLAY [Apply role nova-cell] ****************************************************
+
+TASK [nova-cell : include_tasks] ***********************************************
+included: /opt/kolla-venv/share/kolla-ansible/ansible/roles/nova-cell/tasks/pull.yml for node04, node05, node06, node01, node02, node03
+
+TASK [service-images-pull : nova_cell | Pull images] ***************************
+changed: [node02] => (item=nova-novncproxy)
+changed: [node02] => (item=nova-conductor)
+changed: [node03] => (item=nova-novncproxy)
+changed: [node03] => (item=nova-conductor)
+changed: [node01] => (item=nova-novncproxy)
+changed: [node01] => (item=nova-conductor)
+changed: [node06] => (item=nova-libvirt)
+changed: [node06] => (item=nova-ssh)
+changed: [node06] => (item=nova-compute)
+changed: [node05] => (item=nova-libvirt)
+changed: [node04] => (item=nova-libvirt)
+changed: [node04] => (item=nova-ssh)
+changed: [node05] => (item=nova-ssh)
+changed: [node05] => (item=nova-compute)
+changed: [node04] => (item=nova-compute)
+
+PLAY [Refresh nova scheduler cell cache] ***************************************
+
+TASK [nova : Refresh cell cache in nova scheduler] *****************************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+PLAY [Reload global Nova super conductor services] *****************************
+
+TASK [nova : Reload nova super conductor services to remove RPC version pin] ***
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+PLAY [Reload Nova cell services] ***********************************************
+
+TASK [nova-cell : Reload nova cell services to remove RPC version cap] *********
+skipping: [node04] => (item=nova-conductor) 
+skipping: [node04] => (item=nova-compute) 
+skipping: [node04] => (item=nova-compute-ironic) 
+skipping: [node04] => (item=nova-novncproxy) 
+skipping: [node05] => (item=nova-conductor) 
+skipping: [node04] => (item=nova-serialproxy) 
+skipping: [node05] => (item=nova-compute) 
+skipping: [node04] => (item=nova-spicehtml5proxy) 
+skipping: [node05] => (item=nova-compute-ironic) 
+skipping: [node05] => (item=nova-novncproxy) 
+skipping: [node05] => (item=nova-serialproxy) 
+skipping: [node05] => (item=nova-spicehtml5proxy) 
+skipping: [node06] => (item=nova-conductor) 
+skipping: [node06] => (item=nova-compute) 
+skipping: [node04]
+skipping: [node06] => (item=nova-compute-ironic) 
+skipping: [node06] => (item=nova-novncproxy) 
+skipping: [node06] => (item=nova-serialproxy) 
+skipping: [node06] => (item=nova-spicehtml5proxy) 
+skipping: [node01] => (item=nova-conductor) 
+skipping: [node05]
+skipping: [node01] => (item=nova-compute) 
+skipping: [node01] => (item=nova-compute-ironic) 
+skipping: [node01] => (item=nova-novncproxy) 
+skipping: [node01] => (item=nova-serialproxy) 
+skipping: [node06]
+skipping: [node01] => (item=nova-spicehtml5proxy) 
+skipping: [node02] => (item=nova-conductor) 
+skipping: [node02] => (item=nova-compute) 
+skipping: [node02] => (item=nova-compute-ironic) 
+skipping: [node01]
+skipping: [node02] => (item=nova-novncproxy) 
+skipping: [node02] => (item=nova-serialproxy) 
+skipping: [node03] => (item=nova-conductor) 
+skipping: [node02] => (item=nova-spicehtml5proxy) 
+skipping: [node02]
+skipping: [node03] => (item=nova-compute) 
+skipping: [node03] => (item=nova-compute-ironic) 
+skipping: [node03] => (item=nova-novncproxy) 
+skipping: [node03] => (item=nova-serialproxy) 
+skipping: [node03] => (item=nova-spicehtml5proxy) 
+skipping: [node03]
+
+PLAY [Reload global Nova API services] *****************************************
+
+TASK [nova : Reload nova API services to remove RPC version pin] ***************
+skipping: [node01] => (item=nova-scheduler) 
+skipping: [node01] => (item=nova-api) 
+skipping: [node02] => (item=nova-scheduler) 
+skipping: [node01]
+skipping: [node02] => (item=nova-api) 
+skipping: [node02]
+skipping: [node03] => (item=nova-scheduler) 
+skipping: [node03] => (item=nova-api) 
+skipping: [node03]
+
+PLAY [Run Nova API online data migrations] *************************************
+
+TASK [nova : Run Nova API online database migrations] **************************
+skipping: [node01]
+
+PLAY [Run Nova cell online data migrations] ************************************
+
+TASK [nova-cell : Run Nova cell online database migrations] ********************
+skipping: [node01]
+skipping: [node02]
+skipping: [node03]
+
+PLAY [Apply role neutron] ******************************************************
+
+TASK [neutron : include_tasks] *************************************************
+included: /opt/kolla-venv/share/kolla-ansible/ansible/roles/neutron/tasks/pull.yml for node01, node02, node03, node04, node05, node06
+
+TASK [service-images-pull : neutron | Pull images] *****************************
+[WARNING]: Could not match supplied host pattern, ignoring: enable_kuryr_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_hacluster_True
+changed: [node06] => (item=neutron-ovn-metadata-agent)
+changed: [node02] => (item=neutron-server)
+changed: [node05] => (item=neutron-ovn-metadata-agent)
+changed: [node02] => (item=neutron-ovn-metadata-agent)
+changed: [node04] => (item=neutron-ovn-metadata-agent)
+changed: [node01] => (item=neutron-server)
+changed: [node03] => (item=neutron-server)
+changed: [node03] => (item=neutron-ovn-metadata-agent)
+changed: [node01] => (item=neutron-ovn-metadata-agent)
+
+PLAY [Apply role kuryr] ********************************************************
+skipping: no hosts matched
+
+PLAY [Apply role hacluster] ****************************************************
+skipping: no hosts matched
+
+PLAY [Apply role heat] *********************************************************
+
+TASK [heat : include_tasks] ****************************************************
+included: /opt/kolla-venv/share/kolla-ansible/ansible/roles/heat/tasks/pull.yml for node01, node02, node03
+
+TASK [service-images-pull : heat | Pull images] ********************************
+changed: [node02] => (item=heat-api)
+changed: [node02] => (item=heat-api-cfn)
+changed: [node01] => (item=heat-api)
+changed: [node03] => (item=heat-api)
+changed: [node01] => (item=heat-api-cfn)
+changed: [node03] => (item=heat-api-cfn)
+changed: [node02] => (item=heat-engine)
+changed: [node01] => (item=heat-engine)
+changed: [node03] => (item=heat-engine)
+
+PLAY [Apply role horizon] ******************************************************
+
+TASK [horizon : include_tasks] *************************************************
+included: /opt/kolla-venv/share/kolla-ansible/ansible/roles/horizon/tasks/pull.yml for node01, node02, node03
+
+TASK [service-images-pull : horizon | Pull images] *****************************
+[WARNING]: Could not match supplied host pattern, ignoring: enable_magnum_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_mistral_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_manila_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_gnocchi_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_ceilometer_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_aodh_True
+changed: [node02] => (item=horizon)
+changed: [node03] => (item=horizon)
+changed: [node01] => (item=horizon)
+
+PLAY [Apply role magnum] *******************************************************
+skipping: no hosts matched
+
+PLAY [Apply role mistral] ******************************************************
+skipping: no hosts matched
+
+PLAY [Apply role manila] *******************************************************
+skipping: no hosts matched
+
+PLAY [Apply role gnocchi] ******************************************************
+skipping: no hosts matched
+
+PLAY [Apply role ceilometer] ***************************************************
+skipping: no hosts matched
+
+PLAY [Apply role aodh] *********************************************************
+skipping: no hosts matched
+
+PLAY [Apply role barbican] *****************************************************
+
+TASK [barbican : include_tasks] ************************************************
+included: /opt/kolla-venv/share/kolla-ansible/ansible/roles/barbican/tasks/pull.yml for node01, node02, node03
+
+TASK [service-images-pull : barbican | Pull images] ****************************
+[WARNING]: Could not match supplied host pattern, ignoring: enable_cyborg_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_designate_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_trove_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_watcher_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_grafana_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_cloudkitty_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_tacker_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_octavia_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_zun_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_blazar_True
+[WARNING]: Could not match supplied host pattern, ignoring:
+enable_masakari_True
+[WARNING]: Could not match supplied host pattern, ignoring: enable_venus_True
+changed: [node03] => (item=barbican-api)
+changed: [node02] => (item=barbican-api)
+changed: [node01] => (item=barbican-api)
+changed: [node02] => (item=barbican-keystone-listener)
+changed: [node03] => (item=barbican-keystone-listener)
+changed: [node01] => (item=barbican-keystone-listener)
+changed: [node03] => (item=barbican-worker)
+changed: [node01] => (item=barbican-worker)
+changed: [node02] => (item=barbican-worker)
+
+PLAY [Apply role cyborg] *******************************************************
+skipping: no hosts matched
+
+PLAY [Apply role designate] ****************************************************
+skipping: no hosts matched
+
+PLAY [Apply role trove] ********************************************************
+skipping: no hosts matched
+
+PLAY [Apply role watcher] ******************************************************
+skipping: no hosts matched
+
+PLAY [Apply role grafana] ******************************************************
+skipping: no hosts matched
+
+PLAY [Apply role cloudkitty] ***************************************************
+skipping: no hosts matched
+
+PLAY [Apply role tacker] *******************************************************
+skipping: no hosts matched
+
+PLAY [Apply role octavia] ******************************************************
+skipping: no hosts matched
+
+PLAY [Apply role zun] **********************************************************
+skipping: no hosts matched
+
+PLAY [Apply role blazar] *******************************************************
+skipping: no hosts matched
+
+PLAY [Apply role masakari] *****************************************************
+skipping: no hosts matched
+
+PLAY [Apply role venus] ********************************************************
+skipping: no hosts matched
+
+PLAY [Apply role skyline] ******************************************************
+
+TASK [skyline : include_tasks] *************************************************
+included: /opt/kolla-venv/share/kolla-ansible/ansible/roles/skyline/tasks/pull.yml for node01, node02, node03
+
+TASK [service-images-pull : skyline | Pull images] *****************************
+changed: [node01] => (item=skyline-apiserver)
+changed: [node03] => (item=skyline-apiserver)
+changed: [node02] => (item=skyline-apiserver)
+changed: [node02] => (item=skyline-console)
+changed: [node01] => (item=skyline-console)
+changed: [node03] => (item=skyline-console)
+
+PLAY RECAP *********************************************************************
+localhost                  : ok=4    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+node01                     : ok=45   changed=20   unreachable=0    failed=0    skipped=52   rescued=0    ignored=0   
+node02                     : ok=44   changed=20   unreachable=0    failed=0    skipped=51   rescued=0    ignored=0   
+node03                     : ok=44   changed=20   unreachable=0    failed=0    skipped=51   rescued=0    ignored=0   
+node04                     : ok=16   changed=6    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+node05                     : ok=16   changed=6    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+node06                     : ok=16   changed=6    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+
+  [0;32m[OK][0m pull completato
+
+[0;34m=== Verifica/ripristino cluster RabbitMQ ===[0m
+[1;33m[WARN][0m  RabbitMQ: solo 0/3 nodi nel cluster — applico la cura (reset volumi + redeploy insieme)
+[0;32m[INFO][0m    node01: container+volume rabbit azzerati
+[0;32m[INFO][0m    node02: container+volume rabbit azzerati
+[0;32m[INFO][0m    node03: container+volume rabbit azzerati
+[0;32m[INFO][0m  Redeploy RabbitMQ (common+haproxy+rabbitmq, tutti i control insieme, timeout 15 min)...
+  [0;32m[OK][0m redeploy RabbitMQ completato
+  [0;32m[OK][0m RabbitMQ: cluster a 3/3 nodi formato
+
+[0;34m=== Deploy OpenStack (30-60 min) ===[0m
+[0;32m[INFO][0m    log sul nodo: /var/log/kolla-deploy-os-20261215-130857.log
+[0;32m[INFO][0m    da un altro terminale:  ssh -i /root/.ssh/id_ed25519_os_3node root@10.0.10.11 'tail -f /var/log/kolla-deploy-os-20261215-130857.log'
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+KOLLA_EXIT=0
+  [0;32m[OK][0m deploy completato al primo tentativo
+
+[0;34m=== Allineamento chassis OVN al nome corto (evita PortBindingFailed) ===[0m
+[0;32m[INFO][0m    node01: chassis allineato al nome corto
+[0;32m[INFO][0m    node02: chassis allineato al nome corto
+[0;32m[INFO][0m    node03: chassis allineato al nome corto
+[0;32m[INFO][0m    node04: chassis allineato al nome corto
+[0;32m[INFO][0m    node05: chassis allineato al nome corto
+[0;32m[INFO][0m    node06: chassis allineato al nome corto
+02_deploy_openstack_3NODE.sh: line 895: [: 0
+0: integer expected
+[1;33m[WARN][0m  alcuni chassis risultano ancora FQDN (0
+0) — verifica 'ovn-sbctl list Chassis'
+
+[0;34m=== Verifica post-deploy ===[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+--- MariaDB Galera (atteso: cluster_size = n. control) ---
+Variable_name	Value
+wsrep_cluster_size	3
+
+--- RabbitMQ ---
+Running Nodes
+
+rabbit@node01
+rabbit@node02
+rabbit@node03
+
+--- OVN (northd + controller) ---
+neutron_ovn_metadata_agent	Up 2 minutes (healthy)
+nova_novncproxy	Up 4 minutes (healthy)
+ovn_northd	Up 7 minutes
+ovn_sb_db_relay_1	Up 7 minutes
+ovn_sb_db	Up 8 minutes
+ovn_nb_db	Up 8 minutes
+ovn_controller	Up 8 minutes
+
+--- VIP Keepalived ---
+  VIP su un altro nodo (normale)
+
+--- Ceph ---
+HEALTH_OK
+
+--- Skyline ---
+skyline_console	Up 24 seconds (healthy)
+skyline_apiserver	Up 27 seconds (healthy)
+  [OK] console risponde su http://10.0.10.100:9999 (HTTP 200)
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+[0;32m[INFO][0m  openrc non ancora presente: lo genera il 03 (kolla-ansible post-deploy)
+
++--------------------------------------------------------------+
+   02 — OpenStack 2025.1 deployato (OVN + Barbican + Ceph)
++--------------------------------------------------------------+
+  Topologia   : 6 nodi | control=3 compute=3 storage=3
+  VIP API     : 10.0.10.100   (Horizon: http://10.0.10.100  |  Skyline: http://10.0.10.100:9999)
+  Rete        : mgmt=vlan10 overlay=vlan20 storage=vlan40 external=vlan30
+  Neutron     : OVN (FIP distribuiti), provider flat su physnet1
+  Storage     : External Ceph — glance/cinder/nova su RBD, backup su 'backups'
+  Barbican    : simple_crypto  (PROD: HSM/Vault — debito tecnico)
+  Reservation : 16 GB su control+compute, 6 GB su compute puri
+
+  DA VERIFICARE dopo il 03:
+    openstack network show <tenant-net> -c mtu     # atteso 1558
+    openstack hypervisor list                       # 3 hypervisor
+    openstack secret list                           # Barbican risponde
+    ceph -s                                         # ancora HEALTH_OK
+
+  PROSSIMO PASSO: 03_configure_openstack_3NODE.sh
+[0;32m[OK] 02_deploy[0m
+
+[0;34m######## 03_configure ########[0m
+
+[0;34m=== 03 Configurazione post-deploy ===[0m
+
+[0;34m=== Precheck (02 deve aver deployato) ===[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+  [0;32m[OK][0m nodo di deploy raggiungibile
+
+[0;34m=== openrc (kolla-ansible post-deploy) + client OpenStack ===[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+      [OK] client OpenStack presente
+      __OPENRC_OK__
+  [0;32m[OK][0m openrc in /root/admin-openrc.sh
+
+[0;34m=== Rete external/provider (flat su physnet1) — validazione config ===[0m
+[1;33m[WARN] Rete External NON definita (subnet, gateway o pool floating IP mancanti): la rete 'provider-ext' NON viene creata.[0m
+[1;33m       Chiedere i valori al referente di rete, lanciare configura_topologia.sh e poi rilanciare il 03.[0m
+
+[0;34m=== Progetto demo, flavor, keypair, security group ===[0m
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+[OK] demo, flavor, keypair, security group pronti
+  [0;32m[OK][0m demo/flavor/keypair/secgroup pronti
+Warning: Permanently added '10.0.10.11' (ED25519) to the list of known hosts.
+
++--------------------------------------------------------------+
+   [OK] 03 — Configurazione completata
++--------------------------------------------------------------+
+  Horizon   : http://10.0.10.100          (admin / 29YPqF1Vvtxb3neiE3AhFpREiAB9JwLEI8m5Sb02)
+  Skyline   : http://10.0.10.100:9999     (stesse credenziali; solo se enable_skyline=yes)
+  Utente demo: demo / demo   (progetto demo)
+  Topologia : 6 nodi | control=3 compute=3
+  External  : NON DEFINITA: rete external non creata (vedi configura_topologia.sh)
+  Nota      : floating IP verso internet FUORI SCOPE.
+
+  Verifiche funzionali (HA, servizi, Barbican, smoke test East-West, volume Ceph):
+  pacchetto "test funzionali" -> 03b_functional_tests_3NODE.sh
+[0;32m[OK] 03_configure[0m
+[1;33m[SALTATO] test funzionali (pacchetto test assente o RUN_FUNCTIONAL=0)[0m
+
+[0;32m============================================================[0m
+[0;32m  Catena completata. Log in ./logs-20261215-111334/[0m
+[0;32m  Horizon: http://10.0.10.100   (admin in /root/admin-openrc-password.txt sul nodo)[0m
+[0;32m============================================================[0m
