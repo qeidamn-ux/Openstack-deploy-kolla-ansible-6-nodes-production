@@ -330,14 +330,14 @@ cmd_fase() {   # comandi di una fase, come testo (piano iniziale e --dry-run)
                   if [ "$RUOLO" = storage ]; then echo "nessun disco dati libero -> errore (un nodo ceph serve ad aggiungere spazio)"
                   else echo "solo disco di boot -> 'topo_no_osd <nodo>' in ${CONF} (${RUOLO_TXT} senza OSD)"; fi
                   echo "dischi dati liberi -> DATA_DISK_WIN[<nodo>] in ${OSD_DISKS_CONF}" ;;
-    preparazione) for n in "${NOMI[@]}"; do echo "bash 01_prepare_nodes_3NODE.sh --node ${n}"; done ;;
-    inventory)    echo "bash 01_prepare_nodes_3NODE.sh --inventory-only"
+    preparazione) for n in "${NOMI[@]}"; do echo "bash 01_prepare_nodes.sh --node ${n}"; done ;;
+    inventory)    echo "bash 01_prepare_nodes.sh --inventory-only"
                   [ "$RUOLO" = storage ] && echo "(i nodi ceph restano fuori dall'inventory Kolla: la chiave serve a cephadm)" ;;
     bootstrap)    if [ "$RUOLO" = storage ]; then echo "niente: i nodi ceph non hanno servizi Kolla"; return 0; fi
-                  echo "bash 02_deploy_openstack_3NODE.sh --config-only"
+                  echo "bash 02_deploy_openstack.sh --config-only"
                   echo "kolla-ansible bootstrap-servers --limit ${NUOVI}" ;;
     ceph)         echo "se arrivano OSD nuovi: ceph osd set norebalance + osd_mclock_profile=high_client_ops"
-                  echo "bash 01b_setup_ceph_3NODE.sh ${OSD_ARGS[*]}"
+                  echo "bash 01b_setup_ceph.sh ${OSD_ARGS[*]}"
                   echo "ceph osd unset norebalance (i dati si spostano una volta sola, a OSD creati)" ;;
     deploy)       if [ "$RUOLO" = storage ]; then echo "niente: i nodi ceph non hanno servizi Kolla"; return 0; fi
                   echo "kolla-ansible prechecks --limit ${NUOVI}"
@@ -521,13 +521,13 @@ fase_dischi() {
 fase_preparazione() {
   local n
   for n in "${NOMI[@]}"; do
-    run_logged preparazione bash "$DIR/01_prepare_nodes_3NODE.sh" --node "$n" || fallita "01 --node ${n}"
+    run_logged preparazione bash "$DIR/01_prepare_nodes.sh" --node "$n" || fallita "01 --node ${n}"
   done
 }
 
 fase_inventory() {
   local n
-  run_logged inventory bash "$DIR/01_prepare_nodes_3NODE.sh" --inventory-only || fallita "01 --inventory-only"
+  run_logged inventory bash "$DIR/01_prepare_nodes.sh" --inventory-only || fallita "01 --inventory-only"
   if [ "$RUOLO" = storage ]; then
     for n in "${NOMI[@]}"; do
       ssh_dep "grep -qE '^${n}[[:space:]]' ${INVENTORY}" </dev/null && fallita "${n} (nodo ceph) e' finito nell'inventory Kolla"
@@ -544,7 +544,7 @@ fase_inventory() {
 fase_bootstrap() {
   local n
   [ "$RUOLO" = storage ] && { log_info "nodi ceph: nessun servizio Kolla, niente bootstrap-servers"; return 0; }
-  run_logged bootstrap bash "$DIR/02_deploy_openstack_3NODE.sh" --config-only || fallita "02 --config-only"
+  run_logged bootstrap bash "$DIR/02_deploy_openstack.sh" --config-only || fallita "02 --config-only"
   # i nodi nuovi non devono avere gia' daemon Ceph: bootstrap-servers riavvia Docker
   for n in "${NOMI[@]}"; do
     if ssh_node "$(mgmt_ip "$n")" "systemctl list-units 'ceph-*' --no-legend 2>/dev/null | grep -q ." </dev/null; then
@@ -577,7 +577,7 @@ fase_ceph() {
   else
     log_info "nessun OSD nuovo (${NUOVI} senza dischi dati): Ceph aggiunge solo l'host, niente ribilanciamento"
   fi
-  run_logged ceph bash "$DIR/01b_setup_ceph_3NODE.sh" "${OSD_ARGS[@]}" || fallita "01b (aggiunta host/OSD/MON)"
+  run_logged ceph bash "$DIR/01b_setup_ceph.sh" "${OSD_ARGS[@]}" || fallita "01b (aggiunta host/OSD/MON)"
   if [ "$NOREBAL" = 1 ]; then
     ssh_dep "ceph osd unset norebalance" </dev/null >/dev/null 2>&1 && NOREBAL=0 \
       || fallita "flag norebalance non tolto: ceph osd unset norebalance"

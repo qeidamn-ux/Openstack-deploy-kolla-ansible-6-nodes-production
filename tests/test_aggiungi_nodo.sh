@@ -61,7 +61,7 @@ expect_rc "fase sconosciuta: errore"        1 add --nome node04 --ip 10.0.10.14 
 echo "== dry-run: piano, nessun file"
 expect_rc "dry-run compute: ok"             0 add --nome node04 --ip 10.0.10.14 --ruolo compute --dry-run
 expect_in "piano: 00 limitato al nodo"      "00_bootstrap_baremetal_v2.sh --node node04"
-expect_in "piano: inventory rigenerato"     "01_prepare_nodes_3NODE.sh --inventory-only"
+expect_in "piano: inventory rigenerato"     "01_prepare_nodes.sh --inventory-only"
 expect_in "piano: deploy limitato"          "kolla-ansible deploy --limit node04"
 expect_in "piano: discover_hosts (compute)" "discover_hosts"
 expect_in "topologia candidata: 4 nodi"     "Nodi totali : 4"
@@ -213,7 +213,7 @@ lib 'python3 -c "import ast,sys; ast.parse(sys.stdin.read())" <<<"$TOPO_DISK_SCA
 echo "== finestra dischi per nodo nel 01b (disk_win/select_osd_devs)"
 W="$(bash -c '
   DATA_DISK_MIN=1700000000000; DATA_DISK_MAX=2100000000000; ZAP_OSD=0; declare -A DATA_DISK_WIN=([node07]="400000000000 600000000000")
-  eval "$(sed -n "/^disk_win() {/,/^}/p; /^select_osd_devs() {/,/^}/p" "$1/01b_setup_ceph_3NODE.sh")"
+  eval "$(sed -n "/^disk_win() {/,/^}/p; /^select_osd_devs() {/,/^}/p" "$1/01b_setup_ceph.sh")"
   printf "sda|480000000000|ssd|-|libero\nsdb|1920000000000|ssd|-|libero\n" > "$2/d5"
   echo "$(select_osd_devs "$2/d5" node07 | tr "\n" " ")/$(select_osd_devs "$2/d5" node01 | tr "\n" " ")"' _ "$PKG" "$T")"
 [ "$W" = "/dev/sda //dev/sdb " ] && ok "01b: finestra del nodo e finestra globale" || ko "01b finestra per nodo ($W)"

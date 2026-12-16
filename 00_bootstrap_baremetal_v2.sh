@@ -1039,7 +1039,7 @@ print_summary() {
   Prova rapida:
     ssh -i ${DEPLOY_KEY} root@$(mgmt_ip "${ALL_NODES[0]}") "hostname; ip -br a"
 
-  PROSSIMO PASSO: 01_prepare_nodes_3NODE.sh
+  PROSSIMO PASSO: 01_prepare_nodes.sh
 EOF
   else
     cat <<EOF

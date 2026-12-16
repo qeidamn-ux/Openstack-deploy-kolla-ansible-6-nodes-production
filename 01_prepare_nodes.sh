@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Davide Marino
 # SPDX-License-Identifier: GPL-3.0-or-later
 # =============================================================================
-# 01_prepare_nodes_3NODE.sh — 3 nodi iperconvergenti (OpenStack + Ceph)
+# 01_prepare_nodes.sh — 3 nodi iperconvergenti (OpenStack + Ceph)
 #   Server bare-metal. Prepara i nodi per il deploy Kolla-Ansible 2025.1.
 #   Gira DALL'HOST di deploy (stessa deploy key del 00).
 #
@@ -29,10 +29,10 @@
 #   (Ceph e' nel 01b). Il loopback Cinder LVM del lab e' RIMOSSO (backend = Ceph).
 #
 #   USO (dall'host di deploy):
-#     sudo bash 01_prepare_nodes_3NODE.sh
-#     sudo bash 01_prepare_nodes_3NODE.sh --node node02   # limita a un nodo
+#     sudo bash 01_prepare_nodes.sh
+#     sudo bash 01_prepare_nodes.sh --node node02   # limita a un nodo
 ## DAVE
-#     sudo bash 01_prepare_nodes_3NODE.sh --inventory-only
+#     sudo bash 01_prepare_nodes.sh --inventory-only
 #         cluster gia' attivo, topologia cambiata (aggiungi_nodo.sh): solo chiave kolla
 #         verso tutti i nodi, inventory, ansible.cfg e verifica. NON reinstalla Docker
 #         sui nodi esistenti (un riavvio di Docker lascerebbe Ceph orfano).
@@ -401,7 +401,7 @@ print_summary() {
   if [ "$FAILURES" -eq 0 ]; then
     cat <<EOF
 +--------------------------------------------------------------+
-   [OK] 01_prepare_nodes_3NODE completato
+   [OK] 01_prepare_nodes completato
 +--------------------------------------------------------------+
   Docker + Python       : su ${#ALL_NODES[@]} nodi (${ALL_NODES[*]})
   libvirt host          : neutralizzato (Kolla usa nova_libvirt in container)
@@ -409,8 +409,8 @@ print_summary() {
   Inventory             : /etc/kolla/multinode (control=${#CONTROL_NODES[@]} compute=${#COMPUTE_NODES[@]} storage=${#STORAGE_NODES[@]})
   Chiave kolla          : ${NODE_KOLLA_KEY} (${DEPLOY_NODE} -> tutti)
 
-  PROSSIMO PASSO: 01b_setup_ceph_3NODE.sh   (MON x3, OSD x7/nodo, public+cluster)
-  poi:            02_deploy_openstack_3NODE.sh (globals: OVN + Barbican + Ceph)
+  PROSSIMO PASSO: 01b_setup_ceph.sh   (MON x3, OSD x7/nodo, public+cluster)
+  poi:            02_deploy_openstack.sh (globals: OVN + Barbican + Ceph)
 EOF
   else
     cat <<EOF

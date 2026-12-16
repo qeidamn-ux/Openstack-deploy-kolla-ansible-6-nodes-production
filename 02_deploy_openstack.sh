@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Davide Marino
 # SPDX-License-Identifier: GPL-3.0-or-later
 # =============================================================================
-# 02_deploy_openstack_3NODE.sh — Deploy OpenStack 2025.1 (Epoxy)
+# 02_deploy_openstack.sh — Deploy OpenStack 2025.1 (Epoxy)
 #   su nodi iperconvergenti, con OVN, Barbican ed External Ceph.
 #   Gira DALL'HOST di deploy. Topologia da lib_topology.sh.
 #
@@ -25,9 +25,9 @@
 #     9. verifica servizi + Ceph
 #
 #   USO:
-#     sudo bash 02_deploy_openstack_3NODE.sh
-#     sudo bash 02_deploy_openstack_3NODE.sh --config-only   # solo globals+override
-#     sudo bash 02_deploy_openstack_3NODE.sh --skip-pull     # immagini gia' scaricate
+#     sudo bash 02_deploy_openstack.sh
+#     sudo bash 02_deploy_openstack.sh --config-only   # solo globals+override
+#     sudo bash 02_deploy_openstack.sh --skip-pull     # immagini gia' scaricate
 # =============================================================================
 set -uo pipefail
 
@@ -337,7 +337,7 @@ prechecks_enable_host_ntp_checks: "false"'
 ---
 # =============================================================================
 # Kolla-Ansible globals.yml — OpenStack ${OPENSTACK_RELEASE} (Epoxy)
-# GENERATO da 02_deploy_openstack_3NODE.sh — non modificare a mano.
+# GENERATO da 02_deploy_openstack.sh — non modificare a mano.
 # Topologia: ${#ALL_NODES[@]} nodi | control=${#CONTROL_NODES[@]} compute=${#COMPUTE_NODES[@]} storage=${#STORAGE_NODES[@]}
 # =============================================================================
 
@@ -578,7 +578,7 @@ generate_nova_reservation() {
     fi
     ssh_dep "mkdir -p /etc/kolla/config/nova/${n} && cat > /etc/kolla/config/nova/${n}/nova.conf" << EOF
 # Nodo ${n} — ruolo: ${role}
-# GENERATO da 02_deploy_openstack_3NODE.sh (reservation clampata alla RAM reale)
+# GENERATO da 02_deploy_openstack.sh (reservation clampata alla RAM reale)
 [DEFAULT]
 # RAM sottratta alle VM: OS+Docker, OSD Ceph, MON/MGR$( _in_list "$n" "${CONTROL_NODES[@]}" && echo ", control plane" ).
 reserved_host_memory_mb = ${mem}
@@ -602,12 +602,12 @@ generate_neutron_override() {
   # neutron.conf, path_mtu (ml2) viene clampato al default 1500 -> tenant 1442.
   # Va scritto come override esplicito, che Kolla fonde sempre nel container.
   ssh_dep "cat > /etc/kolla/config/neutron.conf" << EOF
-# GENERATO da 02_deploy_openstack_3NODE.sh
+# GENERATO da 02_deploy_openstack.sh
 [DEFAULT]
 global_physnet_mtu = ${NEUTRON_GLOBAL_PHYSNET_MTU}
 EOF
   ssh_dep "mkdir -p /etc/kolla/config/neutron && cat > /etc/kolla/config/neutron/ml2_conf.ini" << EOF
-# GENERATO da 02_deploy_openstack_3NODE.sh
+# GENERATO da 02_deploy_openstack.sh
 [ml2]
 # Reti tenant Geneve: MTU = path_mtu - 58 (overhead Geneve OVN) = 1500 netti.
 # path_mtu (${NEUTRON_PATH_MTU}) <= global_physnet_mtu (${NEUTRON_GLOBAL_PHYSNET_MTU}), altrimenti clampa.
@@ -639,7 +639,7 @@ generate_cinder_override() {
   [[ "$CINDER_DB_TIMEOUT" =~ ^[0-9]+$ ]] && [ "$CINDER_DB_TIMEOUT" -ge 10 ] \
     || { log_error "CINDER_DB_TIMEOUT='${CINDER_DB_TIMEOUT}' non valido (secondi, almeno 10)"; exit 1; }
   ssh_dep "cat > /etc/kolla/config/cinder.conf" << EOF
-# GENERATO da 02_deploy_openstack_3NODE.sh
+# GENERATO da 02_deploy_openstack.sh
 [database]
 # Una query appesa (connessione morta dopo un failover del VIP o del DB) fallisce entro
 # ${CINDER_DB_TIMEOUT} s invece di bloccare per sempre il battito di cinder-volume/backup.
@@ -1016,7 +1016,7 @@ print_summary() {
     openstack secret list                           # Barbican risponde
     ceph -s                                         # ancora HEALTH_OK
 
-  PROSSIMO PASSO: 03_configure_openstack_3NODE.sh
+  PROSSIMO PASSO: 03_configure_openstack.sh
 EOF
 }
 

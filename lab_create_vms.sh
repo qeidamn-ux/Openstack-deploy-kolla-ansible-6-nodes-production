@@ -32,7 +32,7 @@
 #     export LAB_MODE=1
 #     # in 00: BOND0_IFACES="e0a e0b"  BOND1_IFACES="e1a e1b"
 #     sudo bash 00_bootstrap_baremetal_v2.sh    # (usa gli IP temp gia' impostati)
-#     sudo bash 01_prepare_nodes_3NODE.sh ; 01b ; 02 ; 03
+#     sudo bash 01_prepare_nodes.sh ; 01b ; 02 ; 03
 #
 #   USO:
 #     sudo bash lab_create_vms.sh            # crea rete + VM

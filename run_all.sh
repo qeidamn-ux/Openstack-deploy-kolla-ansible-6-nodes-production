@@ -143,16 +143,21 @@ fi
 FN_ARGS=(); [ "$FROM_NODE" = 1 ] && FN_ARGS+=(--from-node)
 run_root "00_bootstrap"  00_bootstrap_baremetal_v2.sh ${FN_ARGS[@]+"${FN_ARGS[@]}"}
 ## DAVE
-run_root "01_prepare"    01_prepare_nodes_3NODE.sh
-run_root "01b_ceph"      01b_setup_ceph_3NODE.sh
-run_root "02_deploy"     02_deploy_openstack_3NODE.sh
-run_root "03_configure"  03_configure_openstack_3NODE.sh
+run_root "01_prepare"    01_prepare_nodes.sh
+run_root "01b_ceph"      01b_setup_ceph.sh
+run_root "02_deploy"     02_deploy_openstack.sh
+run_root "03_configure"  03_configure_openstack.sh
 
 # --- 2b. test funzionali (pacchetto test, opzionale) --------------------------
 # HA, servizi, Barbican, Skyline, smoke test East-West. Stanno PRIMA di Masakari:
 # Masakari si abilita solo dopo che il cloud e' sano. RUN_FUNCTIONAL=0 per saltarli.
-if [ "$HAVE_TESTS" = 1 ] && [ "${RUN_FUNCTIONAL:-1}" = 1 ] && [ -f "$TESTS_DIR/03b_functional_tests_3NODE.sh" ]; then
-  run_root "03b_functional" "$TESTS_DIR/03b_functional_tests_3NODE.sh"
+# nome nuovo (senza _3NODE) o quello storico del pacchetto test
+F03B=""
+for _f in 03b_functional_tests.sh 03b_functional_tests_3NODE.sh; do
+  [ -f "$TESTS_DIR/$_f" ] && { F03B="$TESTS_DIR/$_f"; break; }
+done
+if [ "$HAVE_TESTS" = 1 ] && [ "${RUN_FUNCTIONAL:-1}" = 1 ] && [ -n "$F03B" ]; then
+  run_root "03b_functional" "$F03B"
 else
   echo -e "${Y}[SALTATO] test funzionali (pacchetto test assente o RUN_FUNCTIONAL=0)${N}"
 fi

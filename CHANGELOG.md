@@ -685,3 +685,9 @@ Galera che non riparte dopo lo spegnimento dei tre nodi. Preparano l'aggiunta di
 - `02`: reservation Nova ridotta per i compute senza OSD (`RESERVED_MEM_COMPUTE_NOOSD_MB`, 16 GB sul ferro, 3 GB in lab); arresto/ripresa di Ceph intorno a `bootstrap-servers` solo sui nodi Kolla. `01`: la verifica Ansible conta i nodi Kolla, non tutti.
 - `lab_create_vms.sh` (pacchetto test): `--aggiungi node07,node08,node09 --ruolo ceph|compute|controller [--senza-dischi]` crea VM in piu' su un lab acceso, con RAM per ruolo (`CEPH_RAM_MB`=6144) e controllo della RAM totale; `--destroy` rimuove fino a node20.
 - Test offline `tests/test_aggiungi_nodo.sh`: 114 prove (fase dischi con ssh finto, finestre per nodo, nodi ceph fuori da Kolla, compute senza OSD). Non provato su lab/ferro.
+
+## v1.7 — aggiornamento 2026-12-16 (nomi degli script senza _3NODE)
+
+- Rinominati, perche' valgono per 3, 6 e 9 nodi: `01_prepare_nodes_3NODE.sh` -> `01_prepare_nodes.sh`, `01b_setup_ceph_3NODE.sh` -> `01b_setup_ceph.sh`, `02_deploy_openstack_3NODE.sh` -> `02_deploy_openstack.sh`, `03_configure_openstack_3NODE.sh` -> `03_configure_openstack.sh`. Aggiornati tutti i riferimenti (run_all, install, aggiungi_nodo, 00, 05, test, README, procedura). Le voci precedenti di questo CHANGELOG restano con i nomi di allora.
+- `run_all.sh`: il test funzionale del pacchetto test si chiama ancora `03b_functional_tests_3NODE.sh`; viene cercato anche come `03b_functional_tests.sh`, quindi funziona con entrambi i nomi.
+- Il nome della chiave di deploy (`/root/.ssh/id_ed25519_os_3node`) NON cambia: e' gia' installata sui nodi del lab e della produzione.

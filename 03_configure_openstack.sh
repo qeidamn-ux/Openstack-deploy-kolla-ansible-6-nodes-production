@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Davide Marino
 # SPDX-License-Identifier: GPL-3.0-or-later
 # =============================================================================
-# 03_configure_openstack_3NODE.sh — Post-deploy: configurazione del cloud.
+# 03_configure_openstack.sh — Post-deploy: configurazione del cloud.
 #   Gira DALL'HOST di deploy. Topologia da lib_topology.sh.
 #
 #   ORDINE: 00 -> 01 -> 01b -> 02 -> [ QUESTO ] -> (04 opzionale)
@@ -21,7 +21,7 @@
 #   NB: con OVN NON si configura br-ex a mano (lo fa Kolla via ovn-bridge-mappings).
 #
 #   USO:
-#     sudo bash 03_configure_openstack_3NODE.sh
+#     sudo bash 03_configure_openstack.sh
 # =============================================================================
 set -uo pipefail
 

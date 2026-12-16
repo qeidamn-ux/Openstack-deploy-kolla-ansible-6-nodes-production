@@ -360,10 +360,10 @@ summary() {
   echo "  Rete, utenti, chiavi, NTP, Docker e venv Kolla NON sono stati toccati."
   echo
   echo "  RIPARTENZA ($(case "$LEVEL" in openstack) [ "$WIPE_POOLS" = 1 ] && echo "01b -> 02 -> 03" || echo "02 -> 03" ;; ceph) echo "01b -> 02 -> 03" ;; all) echo "01 -> 01b -> 02 -> 03" ;; esac)):"
-  [ "$LEVEL" = all ] && echo "    sudo LAB_MODE=${LAB_MODE} bash 01_prepare_nodes_3NODE.sh"
-  { [ "$LEVEL" != openstack ] || [ "$WIPE_POOLS" = 1 ]; } && echo "    sudo LAB_MODE=${LAB_MODE} bash 01b_setup_ceph_3NODE.sh"
-  echo "    sudo LAB_MODE=${LAB_MODE} bash 02_deploy_openstack_3NODE.sh"
-  echo "    sudo LAB_MODE=${LAB_MODE} bash 03_configure_openstack_3NODE.sh"
+  [ "$LEVEL" = all ] && echo "    sudo LAB_MODE=${LAB_MODE} bash 01_prepare_nodes.sh"
+  { [ "$LEVEL" != openstack ] || [ "$WIPE_POOLS" = 1 ]; } && echo "    sudo LAB_MODE=${LAB_MODE} bash 01b_setup_ceph.sh"
+  echo "    sudo LAB_MODE=${LAB_MODE} bash 02_deploy_openstack.sh"
+  echo "    sudo LAB_MODE=${LAB_MODE} bash 03_configure_openstack.sh"
   ## DAVE
   echo "    (opzionale) ENABLE_MASAKARI: sudo LAB_MODE=${LAB_MODE} bash 04_masakari.sh$([ "$LAB_MODE" = 0 ] && echo ' --accept-no-fencing')"
   [ "$LEVEL" = all ] && echo "  Dopo 'all' il globals.yml riparte da zero: enable_masakari torna 'no' e si riattiva col 04."

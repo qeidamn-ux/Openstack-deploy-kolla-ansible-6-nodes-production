@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Davide Marino
 # SPDX-License-Identifier: GPL-3.0-or-later
 # =============================================================================
-# 01b_setup_ceph_3NODE.sh — Ceph Squid (cephadm) su 3 nodi
+# 01b_setup_ceph.sh — Ceph Squid (cephadm) su 3 nodi
 #   iperconvergenti, integrato con Kolla come "External Ceph".
 #   Gira DALL'HOST di deploy (stessa deploy key del 00).
 #
@@ -27,13 +27,13 @@
 #
 ## DAVE
 #   CIFRATURA OSD: attiva di default (OSD_ENCRYPT=yes). Disattiva con:
-#         sudo OSD_ENCRYPT=no bash 01b_setup_ceph_3NODE.sh
+#         sudo OSD_ENCRYPT=no bash 01b_setup_ceph.sh
 ## DAVE
 #
-#   USO:  sudo bash 01b_setup_ceph_3NODE.sh
-#         sudo bash 01b_setup_ceph_3NODE.sh --discover-disks  # solo analisi dischi
-#         sudo bash 01b_setup_ceph_3NODE.sh --zap-osd   # riusa anche dischi con dati (li CANCELLA)
-#         sudo bash 01b_setup_ceph_3NODE.sh --osd-memory  # solo memoria OSD (cluster esistente)
+#   USO:  sudo bash 01b_setup_ceph.sh
+#         sudo bash 01b_setup_ceph.sh --discover-disks  # solo analisi dischi
+#         sudo bash 01b_setup_ceph.sh --zap-osd   # riusa anche dischi con dati (li CANCELLA)
+#         sudo bash 01b_setup_ceph.sh --osd-memory  # solo memoria OSD (cluster esistente)
 #
 #   DISCHI: di default cerca gli SSD da ~1.92TB del progetto. Se i nodi ne hanno
 #   di diversi, mostra cosa trova, propone i gruppi uguali su tutti i nodi e
@@ -247,7 +247,7 @@ save_disk_choice() {   # $1 = byte del disco scelto -> finestra +-5%
   ## DAVE - conserva le finestre per nodo gia' scritte (nodi aggiunti dopo)
   local keep=""; [ -f "$OSD_DISKS_CONF" ] && keep="$(grep -E '^DATA_DISK_WIN\[' "$OSD_DISKS_CONF" || true)"
   cat > "$OSD_DISKS_CONF" <<EOF
-# Dischi OSD scelti con 01b_setup_ceph_3NODE.sh il $(date '+%Y-%m-%d %H:%M')
+# Dischi OSD scelti con 01b_setup_ceph.sh il $(date '+%Y-%m-%d %H:%M')
 # Finestra di dimensione (byte) dei dischi dati: $(tb "$lo")–$(tb "$hi") TB
 # Le variabili d'ambiente, se impostate, hanno la precedenza su questo file.
 DATA_DISK_MIN="\${DATA_DISK_MIN:-${lo}}"
@@ -861,7 +861,7 @@ ENDSSH
   saltati) e Ceph ribilancia da solo. L'autoscaler aumentera' i PG di conseguenza
   (comporta rebalance: normale, si fa a caldo).
 
-  PROSSIMO PASSO: 02_deploy_openstack_3NODE.sh
+  PROSSIMO PASSO: 02_deploy_openstack.sh
   I target Ceph sono ABILITATI al boot. Il 02 ferma Ceph prima di 'bootstrap-servers'
   (che puo' riavviare Docker) e lo riaccende dopo. Dopo il 02, ricontrolla 'ceph -s'.
   NON usare 'systemctl restart docker' sui nodi Ceph: usare 'riavvia-docker-ceph'

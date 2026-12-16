@@ -136,10 +136,10 @@ Limits: the proxy does not carry NTP (UDP 123): you need an internal NTP server 
 - **NTP servers**: in `topology.conf` add `NTP_SERVERS_CSV="ntp1.example,ntp2.example"` if the public defaults are not reachable.
 - **LACP rate**: default `slow` (works with both `slow` and `fast` switches). If the switch is set to `fast`: `LACP_RATE=fast` in `topology.conf` before launching `configura_rete_locale.sh`.
 - **VRRP router ID**: default 51. If another VRRP with the same ID already exists in the same management network (check: `sudo tcpdump -ni bond0 -c5 vrrp`), add `VRRP_ROUTER_ID=<free value 1-255>` to `topology.conf`.
-- **Ceph disks** (mandatory if the data disk size is not 1.7–2.1 TB, the default range, otherwise `01b` stops): `sudo bash 01b_setup_ceph_3NODE.sh --discover-disks` shows the free disks of every node, you pick the right one, and the choice (size window) is saved to `osd_disks.conf` and reused by later runs. Do it after the SSH keys, before `install.sh`. Alternatively `DATA_DISK_MIN`/`DATA_DISK_MAX` (bytes).
+- **Ceph disks** (mandatory if the data disk size is not 1.7–2.1 TB, the default range, otherwise `01b` stops): `sudo bash 01b_setup_ceph.sh --discover-disks` shows the free disks of every node, you pick the right one, and the choice (size window) is saved to `osd_disks.conf` and reused by later runs. Do it after the SSH keys, before `install.sh`. Alternatively `DATA_DISK_MIN`/`DATA_DISK_MAX` (bytes).
 
 ### E.3 Missing External network
-If subnet/gateway/pool are not available yet: press Enter at the prompts. The cloud installs without floating IPs; when the data arrives: `sudo bash configura_topologia.sh` and then `LAB_MODE=0 ./03_configure_openstack_3NODE.sh`.
+If subnet/gateway/pool are not available yet: press Enter at the prompts. The cloud installs without floating IPs; when the data arrives: `sudo bash configura_topologia.sh` and then `LAB_MODE=0 ./03_configure_openstack.sh`.
 
 ### E.4 Offline check
 ```

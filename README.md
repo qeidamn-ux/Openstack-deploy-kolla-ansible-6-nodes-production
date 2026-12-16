@@ -66,7 +66,7 @@ export LAB_MODE=1
 **Lab sizing.** Each lab VM runs control plane, compute and one OSD. Step 02 reserves 16 GB per control node for the host (`LAB_RESERVED_MEM_CONTROL_MB`, 6 GB for compute-only nodes with `LAB_RESERVED_MEM_COMPUTE_MB`) and does not overcommit RAM (`ram_allocation_ratio 1.0`). With 32 GB VMs this leaves about 16 GB per node for test instances. To apply it to a lab that is already deployed:
 
 ```bash
-sudo LAB_MODE=1 bash 02_deploy_openstack_3NODE.sh --config-only
+sudo LAB_MODE=1 bash 02_deploy_openstack.sh --config-only
 sudo bash -c 'source /opt/kolla-venv/bin/activate; kolla-ansible reconfigure -i /etc/kolla/multinode --configdir /etc/kolla --tags nova'   # on node01
 ```
 
@@ -107,7 +107,7 @@ export LAB_MODE=1 LAB_KVM=0
 sudo LAB_MODE=1 LAB_KVM=0 bash 00_bootstrap_baremetal_v2.sh --discover
 # 2. Populate BOND0_IFACES / BOND1_IFACES in step 00 (e.g., ens224 ens256 / ens161 ens193)
 sudo LAB_MODE=1 LAB_KVM=0 bash 00_bootstrap_baremetal_v2.sh      # Cutover
-sudo LAB_MODE=1 LAB_KVM=0 bash 01b_setup_ceph_3NODE.sh --discover-disks
+sudo LAB_MODE=1 LAB_KVM=0 bash 01b_setup_ceph.sh --discover-disks
 tmux new -s os
 ./install.sh                                                     # Inherits LAB_MODE/LAB_KVM from environment
 ```
@@ -262,7 +262,7 @@ sudo LAB_MODE=0 bash 00_bootstrap_baremetal_v2.sh   # Real 802.3ad bond, VLANs, 
 #### 4. Disk inspection (read-only, requires active management network)
 
 ```bash
-sudo LAB_MODE=0 bash 01b_setup_ceph_3NODE.sh --discover-disks
+sudo LAB_MODE=0 bash 01b_setup_ceph.sh --discover-disks
 ```
 
 Shows discovered disks and their state (free, system/boot, existing OSD, data-bearing). If the target 1.92 TB SSDs are absent, it proposes identical free disk groups across nodes and prompts for a selection. Choices are saved to `osd_disks.conf` and reused in subsequent runs, including `run_all.sh` and `install.sh`.
@@ -277,10 +277,10 @@ export LAB_MODE=0
 ./install.sh        # Uses banner; or ./run_all.sh --no-vms
   # Step 00 re-runs, detects migrated nodes, and skips cutover
   # Alternatively step-by-step:
-  sudo LAB_MODE=0 bash 01_prepare_nodes_3NODE.sh
-  sudo LAB_MODE=0 bash 01b_setup_ceph_3NODE.sh
-  sudo LAB_MODE=0 bash 02_deploy_openstack_3NODE.sh
-  sudo LAB_MODE=0 bash 03_configure_openstack_3NODE.sh
+  sudo LAB_MODE=0 bash 01_prepare_nodes.sh
+  sudo LAB_MODE=0 bash 01b_setup_ceph.sh
+  sudo LAB_MODE=0 bash 02_deploy_openstack.sh
+  sudo LAB_MODE=0 bash 03_configure_openstack.sh
   # Then, with test package: sudo LAB_MODE=0 bash ../OPENSTACK_tests_*/03b_functional_tests_3NODE.sh
 ```
 
@@ -511,7 +511,7 @@ openstack compute service set --enable <node> nova-compute
 
 The whole chain (`00 → 01 → 01b → 02 → 03`, `run_all.sh`, `install.sh`) deploys 3, 6 or 9 nodes from
 scratch with the same scripts and the same fixes. The size is the **profile** `TOPO_PROFILO`
-(environment > `topology.conf` > default `3`); the `_3NODE` in the file names is historical.
+(environment > `topology.conf` > default `3`). Script names no longer carry `_3NODE`.
 
 | Profile | Control + MON | MGR | Compute | Ceph OSD |
 |---------|---------------|-----|---------|----------|
@@ -672,7 +672,7 @@ Kolla points every service at the VIP for MariaDB (ProxySQL listens on `VIP:3306
 To apply both to a deployed cloud:
 
 ```bash
-sudo LAB_MODE=1 bash 02_deploy_openstack_3NODE.sh --config-only
+sudo LAB_MODE=1 bash 02_deploy_openstack.sh --config-only
 # on node01, with the Kolla venv active:
 kolla-ansible deploy -i /etc/kolla/multinode --configdir /etc/kolla --tags haproxy       # sysctl tcp_retries2
 kolla-ansible reconfigure -i /etc/kolla/multinode --configdir /etc/kolla --tags cinder   # restarts the Cinder containers
@@ -690,7 +690,7 @@ Skyline is enabled by default from step 02 (`enable_skyline: "yes"`); Horizon re
 
 - Console: `http://<VIP>:9999` (standard Horizon admin credentials)
 - Skyline API: port `9998`, behind the same HAProxy
-- To disable: `sudo LAB_MODE=0 ENABLE_SKYLINE=no bash 02_deploy_openstack_3NODE.sh`
+- To disable: `sudo LAB_MODE=0 ENABLE_SKYLINE=no bash 02_deploy_openstack.sh`
 
 **Network requirements:** TCP ports `9999` (console) and `9998` (API) on the VIP must be reachable from client workstations, alongside Horizon on port `80`.
 
@@ -722,7 +722,7 @@ Step 01b provisions OSDs with encryption-at-rest **enabled by default** (`OSD_EN
 To disable (only if strictly necessary):
 
 ```bash
-sudo OSD_ENCRYPT=no bash 01b_setup_ceph_3NODE.sh
+sudo OSD_ENCRYPT=no bash 01b_setup_ceph.sh
 ```
 
 - **Mechanism:** `ceph orch daemon add osd` has no native encryption flag, so step 01b applies an OSD spec per node (`osd_enc_<node>`, `encrypted: true`, target disk list). Specs are cumulative: re-running 01b after adding disks encrypts the newly added units.
@@ -738,8 +738,8 @@ sudo OSD_ENCRYPT=no bash 01b_setup_ceph_3NODE.sh
 Step 01b sets a **fixed** `osd_memory_target` (`OSD_MEMORY_TARGET_MB`, default 4096) and turns `osd_memory_target_autotune` off. With autotune, cephadm gives the OSDs 70% of the node RAM (`autotune_memory_target_ratio 0.7`, meant for storage-only nodes) without counting the Kolla containers: on hyperconverged nodes the OSDs can grow into the RAM that Nova considers free. The fixed value matches the Nova reservation of step 02 (4 GB per OSD).
 
 ```bash
-sudo LAB_MODE=1 bash 01b_setup_ceph_3NODE.sh --osd-memory                         # Existing cluster: only this setting
-sudo LAB_MODE=0 OSD_MEMORY_TARGET_MB=6144 bash 01b_setup_ceph_3NODE.sh --osd-memory # Different value
+sudo LAB_MODE=1 bash 01b_setup_ceph.sh --osd-memory                         # Existing cluster: only this setting
+sudo LAB_MODE=0 OSD_MEMORY_TARGET_MB=6144 bash 01b_setup_ceph.sh --osd-memory # Different value
 ```
 
 It also removes the per-host values cephadm already wrote (`osd/host:<node>`), which would otherwise win over the global one. Running OSDs pick up the new target without a restart.
