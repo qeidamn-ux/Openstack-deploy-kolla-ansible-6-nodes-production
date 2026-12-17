@@ -42,6 +42,7 @@ done
 T_STOP=${T_STOP:-300}; T_DOCKER=${T_DOCKER:-300}; T_AVVIO=${T_AVVIO:-600}; T_SALUTE=${T_SALUTE:-900}; T_KOLLA=${T_KOLLA:-600}
 
 msg() { echo "[$(date +%H:%M:%S)] $*"; }
+RO_DIR="${RO_DIR:-/etc/ceph/riavvia-docker}"   # chiave di sola lettura sui nodi senza MON (01b)
 FSID=$(ls "${CEPH_DIR:-/var/lib/ceph}" 2>/dev/null | grep -E '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' | head -n1)
 
 # Processi docker-init di Ceph il cui container non e' tra quelli vivi di Docker.
@@ -67,8 +68,7 @@ quorum_completo() {
       python3 -c 'import json,sys; d=json.load(sys.stdin); m=len(d["monmap"]["mons"]); q=len(d.get("quorum",[])); print("mon %s: %d/%d nel quorum (%s)" % (d["name"], q, m, d["state"]), file=sys.stderr); sys.exit(0 if m and q==m else 1)'
     return
   fi
-  command -v ceph >/dev/null && [ -r /etc/ceph/ceph.client.admin.keyring ] || return 1
-  s=$(timeout 30 ceph mon stat 2>/dev/null) || return 1
+  s=$(ceph_locale mon stat) || return 1
   [[ $s =~ e[0-9]+:\ ([0-9]+)\ mons ]] || return 1
   n=${BASH_REMATCH[1]}
   grep -Eq "quorum ([^ ]+,){$((n - 1))}[^ ,]+" <<<"$s"
@@ -83,6 +83,11 @@ ceph_locale() {
     timeout 30 docker exec "$c" ceph -n mon. -k "/var/lib/ceph/mon/ceph-$id/keyring" "$@" 2>/dev/null
   elif command -v ceph >/dev/null && [ -r /etc/ceph/ceph.client.admin.keyring ]; then
     timeout 30 ceph "$@" 2>/dev/null
+  elif [ -r "$RO_DIR/keyring" ] && c=$(docker ps --filter "name=ceph-$FSID-" --format '{{.Names}}' 2>/dev/null | head -n1) && [ -n "$c" ]; then
+    # nodo senza MON (compute, nodo solo ceph da 6 nodi in su): chiave di sola lettura installata dal 01b,
+    # usata dentro un container Ceph del nodo (il nodo non ha la CLI ceph)
+    docker cp "$RO_DIR/." "$c:/tmp/riavvia-docker" >/dev/null 2>&1 || return 1
+    timeout 30 docker exec "$c" ceph -c /tmp/riavvia-docker/ceph.conf -n client.riavvia-docker -k /tmp/riavvia-docker/keyring "$@" 2>/dev/null
   else return 1; fi
 }
 # Nomi dei controlli di salute attivi (uno per riga, ordinati); "ILLEGGIBILE" se ceph non risponde.

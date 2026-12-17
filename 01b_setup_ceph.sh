@@ -34,6 +34,7 @@
 #         sudo bash 01b_setup_ceph.sh --discover-disks  # solo analisi dischi
 #         sudo bash 01b_setup_ceph.sh --zap-osd   # riusa anche dischi con dati (li CANCELLA)
 #         sudo bash 01b_setup_ceph.sh --osd-memory  # solo memoria OSD (cluster esistente)
+#         sudo bash 01b_setup_ceph.sh --admin-mon   # solo keyring admin sui MON (cluster esistente)
 #
 #   DISCHI: di default cerca gli SSD da ~1.92TB del progetto. Se i nodi ne hanno
 #   di diversi, mostra cosa trova, propone i gruppi uguali su tutti i nodi e
@@ -125,6 +126,7 @@ esac
 ZAP_OSD=0
 DISCOVER_DISKS=0
 OSD_MEMORY_ONLY=0
+ADMIN_MON_ONLY=0
 ## DAVE
 # MEMORIA OSD: valore FISSO per OSD, coerente con la reservation Nova del 02 (4 GB/OSD).
 # Prima era osd_memory_target_autotune=true: cephadm da' agli OSD il 70% della RAM del
@@ -140,7 +142,8 @@ for arg in "$@"; do
     --zap-osd) ZAP_OSD=1 ;;
     --discover-disks) DISCOVER_DISKS=1 ;;
     --osd-memory) OSD_MEMORY_ONLY=1 ;;
-    --help|-h) sed -n '2,41p' "$0"; exit 0 ;;
+    --admin-mon) ADMIN_MON_ONLY=1 ;;
+    --help|-h) sed -n '2,42p' "$0"; exit 0 ;;
     *) echo "Opzione sconosciuta: $arg"; exit 1 ;;
   esac
 done
@@ -819,6 +822,68 @@ rmdir /etc/systemd/system/ceph-${fsid}@.service.d 2>/dev/null; systemctl daemon-
       && log_info "  $n: /usr/local/sbin/riavvia-docker-ceph installato (usarlo al posto di 'systemctl restart docker')" \
       || log_warn "  $n: riavvia-docker-ceph non installato (verifica a mano)"
   done
+  ## DAVE - dai 6 nodi i compute (e i nodi solo ceph) non hanno un MON locale ne' la chiave admin:
+  ## riavvia-docker-ceph non poteva leggere il quorum e si fermava sempre. Gli si da' una chiave
+  ## di SOLA LETTURA (client.riavvia-docker, mon 'allow r') in /etc/ceph/riavvia-docker/.
+  [ -n "$helper" ] || return 0
+  local key conf
+  key="$(ssh_ceph "ceph auth get-or-create client.riavvia-docker mon 'allow r'" 2>/dev/null)"
+  conf="$(ssh_ceph "ceph config generate-minimal-conf" 2>/dev/null)"
+  if [ -z "$key" ] || [ -z "$conf" ]; then
+    log_warn "  chiave client.riavvia-docker non creata: sui nodi senza MON riavvia-docker-ceph chiedera' --forza"; return 0
+  fi
+  for n in "${ALL_NODES[@]}"; do
+    _in_array "$n" "${MON_NODES[@]}" && continue
+    node_exec "${MGMT_IPS[$n]}" "install -d -m 700 /etc/ceph/riavvia-docker && cat > /etc/ceph/riavvia-docker/ceph.conf" <<< "$conf" \
+      && node_exec "${MGMT_IPS[$n]}" "umask 077; cat > /etc/ceph/riavvia-docker/keyring" <<< "$key" \
+      && log_info "  $n: chiave di sola lettura per riavvia-docker-ceph (nodo senza MON)" \
+      || log_warn "  $n: chiave per riavvia-docker-ceph non installata"
+  done
+}
+
+# -----------------------------------------------------------------------------
+# 8b. Keyring admin anche sugli altri MON (label _admin + ceph-common).
+#     Prima solo node01 aveva il CLI 'ceph' e client.admin: con node01 spento non si
+#     poteva amministrare Ceph dagli altri nodi ne' raccogliere i dati di monitoraggio
+#     (ceph_analyzer). Con la label _admin cephadm copia e tiene aggiornati
+#     /etc/ceph/ceph.conf e ceph.client.admin.keyring su quei nodi; ceph-common
+#     (repo Ubuntu, stessa versione di node01) fornisce il comando 'ceph'.
+#     Idempotente; i controller aggiunti con aggiungi_nodo.sh lo ricevono al rilancio del 01b.
+# -----------------------------------------------------------------------------
+admin_su_mon() {
+  log_step "Keyring admin sui MON (label _admin + ceph-common)"
+  local ref; ref="$(ssh_ceph "ceph --version 2>/dev/null | awk '{print \$3}'" 2>/dev/null | tr -d '[:space:]')"
+  local n ver ok i fail=0
+  for n in "${MON_NODES[@]}"; do
+    [ "${MGMT_IPS[$n]}" = "$CEPH_NODE_MGMT" ] && continue   # node01 ha gia' tutto dal bootstrap
+    node_exec "${MGMT_IPS[$n]}" bash << 'ENDSSH'
+export DEBIAN_FRONTEND=noninteractive
+command -v ceph >/dev/null 2>&1 && exit 0
+rm -f /etc/apt/sources.list.d/ceph.list
+for i in $(seq 1 60); do fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1 || break; sleep 10; done
+apt-get update -q >/dev/null && apt-get install -y -q ceph-common >/dev/null
+ENDSSH
+    ver="$(node_exec "${MGMT_IPS[$n]}" "ceph --version 2>/dev/null | awk '{print \$3}'" 2>/dev/null | tr -d '[:space:]')"
+    if [ -z "$ver" ]; then
+      log_warn "  $n: ceph-common non installato (verifica apt sul nodo)"; fail=1; continue
+    fi
+    [ -n "$ref" ] && [ "$ver" != "$ref" ] \
+      && log_warn "  $n: ceph-common ${ver} diverso da node01 (${ref}): allineare i pacchetti"
+    ssh_ceph "ceph orch host label add ${n} _admin" >/dev/null 2>&1 \
+      || { log_warn "  $n: label _admin non applicata"; fail=1; continue; }
+    # cephadm distribuisce ceph.conf e keyring al ciclo successivo del mgr (pochi secondi)
+    ok=0
+    for i in $(seq 1 24); do
+      if node_exec "${MGMT_IPS[$n]}" "test -s /etc/ceph/ceph.client.admin.keyring && timeout 20 ceph -s >/dev/null 2>&1"; then
+        ok=1; break
+      fi
+      sleep 5
+    done
+    if [ "$ok" = 1 ]; then log_info "  $n: _admin, 'ceph -s' funziona (ceph-common ${ver})"
+    else log_warn "  $n: keyring admin non ancora presente dopo 2 minuti ('ceph orch host ls' per la label)"; fail=1; fi
+  done
+  [ "$fail" = 0 ] || log_warn "Keyring admin non completo su tutti i MON: rilanciare 'sudo bash 01b_setup_ceph.sh --admin-mon'"
+  return 0
 }
 
 # -----------------------------------------------------------------------------
@@ -880,6 +945,10 @@ main() {
     tune_osd_memory
     exit 0
   fi
+  if [ "$ADMIN_MON_ONLY" = 1 ]; then    # solo keyring admin sui MON su un cluster gia' attivo
+    admin_su_mon
+    exit 0
+  fi
   precheck
   check_disks gate                    # prima di creare qualsiasi cosa
   prep_ceph_hosts
@@ -894,6 +963,7 @@ main() {
   ## DAVE
   create_pools_and_kolla_config
   enable_ceph_at_boot
+  admin_su_mon
   wait_health_and_summary
 }
 

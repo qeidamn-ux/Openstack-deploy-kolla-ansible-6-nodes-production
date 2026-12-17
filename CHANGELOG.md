@@ -691,3 +691,16 @@ Galera che non riparte dopo lo spegnimento dei tre nodi. Preparano l'aggiunta di
 - Rinominati, perche' valgono per 3, 6 e 9 nodi: `01_prepare_nodes_3NODE.sh` -> `01_prepare_nodes.sh`, `01b_setup_ceph_3NODE.sh` -> `01b_setup_ceph.sh`, `02_deploy_openstack_3NODE.sh` -> `02_deploy_openstack.sh`, `03_configure_openstack_3NODE.sh` -> `03_configure_openstack.sh`. Aggiornati tutti i riferimenti (run_all, install, aggiungi_nodo, 00, 05, test, README, procedura). Le voci precedenti di questo CHANGELOG restano con i nomi di allora.
 - `run_all.sh`: il test funzionale del pacchetto test si chiama ancora `03b_functional_tests_3NODE.sh`; viene cercato anche come `03b_functional_tests.sh`, quindi funziona con entrambi i nomi.
 - Il nome della chiave di deploy (`/root/.ssh/id_ed25519_os_3node`) NON cambia: e' gia' installata sui nodi del lab e della produzione.
+
+## v1.7 — aggiornamento 2026-12-17 (controlli dopo riavvio a 6+ nodi)
+
+- `07_ripartenza_cluster.sh`: nuova verifica PER RUOLO dalla topologia (profilo + `nodi_aggiunti.conf`): MON in quorum = `MON_NODES`; ogni nodo tra gli host di cephadm; OSD tutti up sui nodi con OSD e nessuno atteso sui compute senza dischi; `nova-compute` up su OGNI compute (prima un compute sparito dall'elenco di Nova non veniva notato); agent OVN vivo su ogni nodo con OVS; nessun container Kolla sui nodi solo ceph.
+- `07`: se allo scadere di `ATTESA_NODI` mancano solo nodi non control (compute, solo ceph) prosegue senza di loro e li conta come problema; con un control giu' si ferma come prima (Galera).
+- `riavvia-docker-ceph` sui nodi senza MON (compute e nodi solo ceph dai 6 nodi): prima non leggeva il quorum (niente MON locale ne' chiave admin) e si fermava sempre senza `--forza`. Il `01b` installa ora una chiave di sola lettura (`client.riavvia-docker`, `mon 'allow r'`, `/etc/ceph/riavvia-docker/`), usata dentro un container Ceph del nodo. Su un cluster gia' installato basta rilanciare il `01b` (idempotente).
+- Nuovo `tests/test_ripartenza.sh` (11 prove offline con ssh finto). Non provato su lab: da verificare con `07 --verifica` e `riavvia-docker-ceph --verifica` su un compute.
+
+## v1.7 — aggiornamento 2026-12-17 (keyring admin su tutti i MON)
+
+- `01b`: nuova fase `admin_su_mon` (dopo l'abilitazione al boot): sui MON diversi da node01 installa `ceph-common` dai repo Ubuntu (avvisa se la versione differisce da node01), applica la label cephadm `_admin` e attende che `ceph -s` funzioni sul nodo. Con `_admin` cephadm copia e tiene aggiornati `ceph.conf` e `ceph.client.admin.keyring`. Prima solo node01 aveva il comando `ceph` e la chiave admin: con node01 spento non si poteva amministrare Ceph ne' raccogliere i dati di monitoraggio (ceph_analyzer con `SOLO_SE_LEADER=1` sugli host `_admin`).
+- `01b --admin-mon`: solo questa fase, per un cluster gia' installato. I controller aggiunti con `aggiungi_nodo.sh` la ricevono dal rilancio del `01b`; `05_reset.sh` toglie gia' `/etc/ceph` da tutti i nodi.
+- `tests/test_aggiungi_nodo.sh`: 4 prove offline in piu' (118). Non provato su lab.

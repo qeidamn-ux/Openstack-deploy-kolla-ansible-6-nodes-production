@@ -218,6 +218,23 @@ W="$(bash -c '
   echo "$(select_osd_devs "$2/d5" node07 | tr "\n" " ")/$(select_osd_devs "$2/d5" node01 | tr "\n" " ")"' _ "$PKG" "$T")"
 [ "$W" = "/dev/sda //dev/sdb " ] && ok "01b: finestra del nodo e finestra globale" || ko "01b finestra per nodo ($W)"
 
+echo "== keyring admin sui MON nel 01b (admin_su_mon)"
+A="$(bash -c '
+  log_step() { :; }; log_info() { echo "INFO $*"; }; log_warn() { echo "WARN $*"; }; sleep() { :; }
+  LOGF="$2/admin.log"; CEPH_NODE_MGMT=10.0.10.11; MON_NODES=(node01 node02 node03)
+  declare -A MGMT_IPS=([node01]=10.0.10.11 [node02]=10.0.10.12 [node03]=10.0.10.13)
+  ssh_ceph() { echo "CEPH $*" >> "$LOGF"; case "$*" in *--version*) echo 19.2.3 ;; esac; return 0; }
+  node_exec() { cat >/dev/null; echo "NODE $*" >> "$LOGF"; case "$*" in *--version*) echo 19.2.3 ;; esac; return 0; }
+  _in_array() { local x="$1"; shift; for e in "$@"; do [ "$e" = "$x" ] && return 0; done; return 1; }
+  eval "$(sed -n "/^admin_su_mon() {/,/^}/p" "$1/01b_setup_ceph.sh")"
+  admin_su_mon < /dev/null' _ "$PKG" "$T" 2>&1)"
+grep -q "label add node02 _admin" "$T/admin.log" && grep -q "label add node03 _admin" "$T/admin.log" \
+  && ok "01b: label _admin su node02 e node03" || ko "01b label _admin ($(cat "$T/admin.log" 2>/dev/null | tr '\n' ';'))"
+grep -q "label add node01" "$T/admin.log" && ko "01b: node01 non va rietichettato" || ok "01b: node01 saltato (bootstrap)"
+grep -q "node03: _admin, 'ceph -s' funziona" <<<"$A" && ok "01b: verifica 'ceph -s' sul MON" || ko "01b verifica ceph -s ($A)"
+grep -q -- "--admin-mon) ADMIN_MON_ONLY=1" "$PKG/01b_setup_ceph.sh" && grep -q "^  admin_su_mon$" "$PKG/01b_setup_ceph.sh" \
+  && ok "01b: admin_su_mon nel giro completo e con --admin-mon" || ko "01b: admin_su_mon non collegato"
+
 echo ""
 echo "Risultato: ${PASS} PASS, ${FAIL} FAIL"
 [ "$FAIL" = 0 ]

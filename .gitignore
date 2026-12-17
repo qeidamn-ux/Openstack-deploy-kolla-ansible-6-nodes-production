@@ -8,3 +8,5 @@ research_notes/
 # Nodi aggiunti a caldo (aggiungi_nodo.sh): configurazione locale del sito
 nodi_aggiunti.conf
 nodi_aggiunti.conf.bak.*
+install-*.log
+topology.conf

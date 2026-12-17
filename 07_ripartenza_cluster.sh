@@ -14,7 +14,9 @@
 #     errore 9001) vanno riavviate. Prima era una procedura a mano nel README.
 #
 #   COSA FA (in ordine)
-#     1. attende che tutti i nodi rispondano in SSH (max ATTESA_NODI secondi)
+#     1. attende che tutti i nodi rispondano in SSH (max ATTESA_NODI secondi). Da 6 nodi
+#        in su: se allo scadere mancano solo nodi NON control (compute, solo ceph) prosegue
+#        (Galera e RabbitMQ stanno sui control) e li segna come problema; se manca un control si ferma
 #     2. orologi: misura lo scarto; in LAB_MODE=1 forza il salto (chronyc
 #        makestep): al risveglio dallo standby le VM sono indietro di ore
 #     3. Ceph: stato; toglie 'noout' solo se tutti gli OSD sono up e in
@@ -33,6 +35,11 @@
 #        anche nova-compute se Masakari l'aveva disabilitato
 #     7. verifica finale: Galera, servizi compute, agent di rete, container
 #        unhealthy/in restart, Ceph. Exit 0 solo se tutto e' a posto.
+#     7a. verifica PER RUOLO dalla topologia (profilo 3/6/9 + nodi_aggiunti.conf):
+#        MON in quorum = MON_NODES; ogni nodo nell'orchestratore Ceph; OSD tutti up sui nodi
+#        con OSD (nessuno atteso sui compute senza dischi); nova-compute up su OGNI compute
+#        (anche quelli spariti dall'elenco); agent OVN vivo su ogni nodo con OVS; i nodi solo
+#        ceph senza container Kolla
 #
 #   USO
 #     sudo LAB_MODE=1 bash 07_ripartenza_cluster.sh                # lab
@@ -82,7 +89,7 @@ for arg in "$@"; do
     --verifica|--verify) VERIFY_ONLY=1 ;;
     --riavvia-api)       FORCE_API=1 ;;
     --yes)               ASSUME_YES=1 ;;
-    --help|-h)           sed -n '2,48p' "$0"; exit 0 ;;
+    --help|-h)           awk '/^# =====/{c++; next} c==1' "$0"; exit 0 ;;
     *) log_error "Opzione sconosciuta: $arg"; exit 1 ;;
   esac
 done
@@ -93,6 +100,8 @@ ssh_node() { local ip="$1"; shift; ssh "${SSH_OPTS[@]}" -i "$DEPLOY_KEY" "root@$
 osc() { ssh_dep "source ${VENV_PATH}/bin/activate; source /root/admin-openrc.sh; $*" </dev/null; }
 
 FAILS=0
+NODI_GIU=()     # nodi non raggiungibili (solo non-control: con un control giu' lo script si ferma)
+vivo() { ! _in_array "$1" "${NODI_GIU[@]}"; }
 RECOVERED=0
 DBPASS=""
 
@@ -108,8 +117,17 @@ wait_nodes() {
     done
     [ -z "$missing" ] && break
     if [ $(( $(date +%s) - t0 )) -ge "$ATTESA_NODI" ]; then
+      ## DAVE - da 6 nodi: un compute o un nodo ceph spento non blocca la ripartenza del control plane
+      local m ctrl_giu=""
+      for m in $missing; do _in_array "$m" "${CONTROL_NODES[@]}" && ctrl_giu+="$m "; done
+      if [ -z "$ctrl_giu" ]; then
+        read -r -a NODI_GIU <<< "$missing"
+        log_fail "Nodi non raggiungibili dopo ${ATTESA_NODI}s: ${missing}(nessun control: proseguo senza)"
+        log_warn "  Ceph lavora senza i loro OSD (dati degradati finche' non tornano); le VM su un compute giu' restano ferme"
+        FAILS=$((FAILS+1)); return 0
+      fi
       log_error "Nodi non raggiungibili dopo ${ATTESA_NODI}s: ${missing}"
-      log_error "Senza tutti i nodi il recupero di Galera sceglierebbe il seqno su una parte del cluster: mi fermo."
+      log_error "Control giu' (${ctrl_giu% }): il recupero di Galera sceglierebbe il seqno su una parte del cluster: mi fermo."
       exit 1
     fi
     sleep 10
@@ -125,11 +143,13 @@ check_clock() {
   if [ "$LAB_MODE" = 1 ] && [ "$VERIFY_ONLY" = 0 ]; then
     log_info "lab: forzo il salto del clock su tutti i nodi (standby dell'host)"
     for n in "${ALL_NODES[@]}"; do
+      vivo "$n" || continue
       ssh_node "$(mgmt_ip "$n")" "chronyc burst 4/4 >/dev/null 2>&1; sleep 8; chronyc makestep >/dev/null 2>&1" </dev/null &
     done
     wait
   fi
   for n in "${ALL_NODES[@]}"; do
+    vivo "$n" || continue
     off="$(ssh_node "$(mgmt_ip "$n")" "chronyc tracking 2>/dev/null | awk -F': *' '/System time/{print \$2}' | awk '{print \$1}'" </dev/null 2>/dev/null)"
     if [ -z "$off" ]; then
       log_fail "${n}: chrony non risponde"; FAILS=$((FAILS+1))
@@ -279,6 +299,7 @@ fix_ovn_chassis() {
     || log_warn "globals.yml senza ${OVS_HOSTNAME_LINE}: il prossimo deploy/reconfigure rimettera' il FQDN (rilancia 02 --config-only)"
   ## DAVE - solo i nodi con OVS (control/network + compute): un nodo solo storage non ha chassis
   for n in $(topo_ovn_nodes); do
+    vivo "$n" || continue
     ip="$(mgmt_ip "$n")"
     short="$(ssh_node "$ip" "hostname -s" </dev/null 2>/dev/null)"
     cur="$(ssh_node "$ip" "docker exec openvswitch_vswitchd ovs-vsctl get open . external_ids:hostname" </dev/null 2>/dev/null | tr -d '"')"
@@ -407,6 +428,7 @@ final_check() {
   elif [ -n "$bad" ]; then log_fail "agent di rete non vivi: ${bad}"; FAILS=$((FAILS+1))
   else log_ok "agent di rete tutti vivi"; fi
   for n in "${ALL_NODES[@]}"; do
+    vivo "$n" || { log_fail "${n}: non raggiungibile"; continue; }
     out="$(ssh_node "$(mgmt_ip "$n")" "docker ps -a --format '{{.Names}} {{.Status}}' | grep -E 'unhealthy|Restarting|Exited \([1-9]'" </dev/null 2>/dev/null)"
     if [ -n "$out" ]; then
       log_fail "${n}: container non sani:"; echo "$out" | sed 's/^/      /'; FAILS=$((FAILS+1))
@@ -422,6 +444,67 @@ final_check() {
   esac
 }
 
+## DAVE
+# ------------------------- 7a. verifica per ruolo ----------------------------
+# Quello che la verifica finale non vede da sola: un compute sparito dall'elenco di Nova non e'
+# "giu", e' assente; un nodo con OSD tutti down non cambia "ceph health" se il cluster ha margine.
+check_ruoli() {
+  log_step "Verifica per ruolo ($(topo_kolla_nodes | wc -w) nodi Kolla, ${#OSD_NODES[@]} con OSD, ${#ALL_NODES[@]} in tutto)"
+  local out n nq hosts tree svc agents up tot _
+  # MON: quorum completo con i MON della topologia
+  out="$(ssh_dep "timeout 30 ceph quorum_status -f json 2>/dev/null" </dev/null | python3 -c 'import json,sys; print(" ".join(sorted(json.load(sys.stdin).get("quorum_names",[]))))' 2>/dev/null)"
+  nq=0; for n in "${MON_NODES[@]}"; do grep -qw "$n" <<<"$out" && nq=$((nq+1)); done
+  if [ "$nq" -eq "${#MON_NODES[@]}" ]; then log_ok "MON in quorum: ${nq}/${#MON_NODES[@]} (${out})"
+  else log_fail "MON in quorum: ${nq}/${#MON_NODES[@]} (quorum: ${out:-illeggibile}, attesi ${MON_NODES[*]})"; FAILS=$((FAILS+1)); fi
+  # Ceph: host nell'orchestratore e OSD per host (up/totali)
+  hosts=" $(ssh_dep "ceph orch host ls -f json 2>/dev/null" </dev/null | python3 -c 'import json,sys; print(" ".join(h["hostname"] for h in json.load(sys.stdin)))' 2>/dev/null) "
+  tree="$(ssh_dep "ceph osd tree -f json 2>/dev/null" </dev/null | python3 -c '
+import json,sys
+d=json.load(sys.stdin); st={n["id"]:n.get("status","") for n in d["nodes"] if n["type"]=="osd"}
+for n in d["nodes"]:
+    if n["type"]=="host":
+        o=[c for c in n.get("children",[]) if c in st]
+        print(n["name"], sum(1 for c in o if st[c]=="up"), len(o))' 2>/dev/null)"
+  for n in "${ALL_NODES[@]}"; do
+    [[ "$hosts" == *" $n "* ]] || { log_fail "Ceph: ${n} non e' tra gli host di cephadm"; FAILS=$((FAILS+1)); }
+    read -r _ up tot <<< "$(awk -v n="$n" '$1==n' <<<"$tree")"; up="${up:-0}"; tot="${tot:-0}"
+    if topo_has_osd "$n"; then
+      if [ "$tot" -eq 0 ]; then log_fail "Ceph: nessun OSD su ${n} (atteso: nodo con dischi dati)"; FAILS=$((FAILS+1))
+      elif [ "$up" -lt "$tot" ]; then log_fail "Ceph: ${n} OSD up ${up}/${tot}"; FAILS=$((FAILS+1))
+      else log_ok "Ceph: ${n} OSD up ${up}/${tot}"; fi
+    elif [ "$tot" -gt 0 ]; then
+      log_warn "Ceph: ${n} ha ${tot} OSD ma in topologia e' senza OSD (topo_no_osd): allinea nodi_aggiunti.conf"
+    fi
+  done
+  # Nova: un nova-compute up per OGNI compute della topologia
+  svc="$(osc "openstack compute service list --service nova-compute -f value -c Host -c State" 2>/dev/null)"
+  if [ -n "$svc" ]; then
+    for n in "${COMPUTE_NODES[@]}"; do
+      case "$(awk -v n="$n" '$1==n{print $2}' <<<"$svc")" in
+        up) log_ok "Nova: nova-compute ${n} up" ;;
+        "") log_fail "Nova: nessun nova-compute registrato per ${n} (discover_hosts? hostname corto?)"; FAILS=$((FAILS+1)) ;;
+        *)  log_fail "Nova: nova-compute ${n} giu"; FAILS=$((FAILS+1)) ;;
+      esac
+    done
+  fi
+  # OVN: un agent vivo per ogni nodo con OVS
+  agents="$(osc "openstack network agent list -f value -c Host -c Alive" 2>/dev/null)"
+  if [ -n "$agents" ]; then
+    for n in $(topo_ovn_nodes); do
+      if awk -v n="$n" '$1==n && ($2=="True" || $2==":-)")' <<<"$agents" | grep -q .; then log_ok "OVN: agent vivo su ${n}"
+      else log_fail "OVN: nessun agent vivo su ${n}"; FAILS=$((FAILS+1)); fi
+    done
+  fi
+  # nodi solo ceph: nessun container Kolla (vuol dire che sono finiti nell'inventory per sbaglio)
+  for n in $(topo_storage_only_nodes); do
+    vivo "$n" || continue
+    out="$(ssh_node "$(mgmt_ip "$n")" "docker ps --format '{{.Names}}' | grep -v '^ceph-' | head -5 | tr '\n' ' '" </dev/null 2>/dev/null)"
+    [ -z "$out" ] && log_ok "${n} (solo ceph): nessun container Kolla" \
+      || log_warn "${n} (solo ceph): container non Ceph presenti: ${out}"
+  done
+}
+## DAVE
+
 main() {
   log_step "07 Ripartenza cluster ($([ "$LAB_MODE" = 1 ] && echo lab || echo ferro)$([ "$VERIFY_ONLY" = 1 ] && echo ', solo verifica'))"
   topo_validate || { log_error "Topologia non valida (lib_topology.sh)"; exit 1; }
@@ -436,6 +519,7 @@ main() {
   fix_cinder
   fix_masakari
   final_check
+  check_ruoli
   echo
   if [ "$FAILS" -eq 0 ]; then
     log_ok "Cluster ripartito: tutto a posto$([ "$RECOVERED" = 1 ] && echo ' (Galera recuperata con mariadb-recovery)')"

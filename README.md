@@ -451,13 +451,18 @@ sudo LAB_MODE=1 bash 07_ripartenza_cluster.sh --verifica     # Read-only checks
 sudo LAB_MODE=1 bash 07_ripartenza_cluster.sh --riavvia-api  # Restart the APIs even without a recovery
 ```
 
-1. Waits until every node answers over SSH (`ATTESA_NODI`, default 600 s): with a node missing, recovery would pick the seqno from part of the cluster.
+1. Waits until every node answers over SSH (`ATTESA_NODI`, default 600 s): with a control node missing, recovery would pick the seqno from part of the cluster, so it stops. If only non-control nodes are missing (computes, Ceph-only nodes; 6+ nodes) it carries on, skips them and reports them as a failure.
 2. Clocks: measures the chrony offset; in the lab it forces a step (`chronyc makestep`). On bare metal it only reports.
 3. Ceph: removes `noout` only if every OSD is up and in.
 4. Galera: if the control nodes are not all `Synced` with the right `wsrep_cluster_size`, waits `ATTESA_GALERA` (default 180 s), prints `grastate.dat` for each node and runs `kolla-ansible mariadb-recovery`, then waits for `Synced` (`ATTESA_SYNC`, default 900 s). On bare metal it asks for confirmation (`--yes` skips it).
 5. After a recovery (or with `--riavvia-api`) restarts the API containers that hold DB connections, one node at a time.
 6. Checks RabbitMQ membership. Restarts Cinder services that are enabled but `down` (heartbeat stuck after a DB interruption while the container stays healthy). Takes Masakari hosts out of `on_maintenance` when their `nova-compute` is up.
 7. Checks compute services, network agents, unhealthy or restarting containers and Ceph health. Exit code 0 only when everything is fine.
+8. Per-role check from the topology (profile + `nodi_aggiunti.conf`, so nodes added later are included): MONs in quorum, every node in the cephadm orchestrator, all OSDs up on nodes with OSDs (none expected on computes without data disks), `nova-compute` up on **every** compute (a compute missing from Nova is reported, not ignored), an alive OVN agent on every node with OVS, no Kolla containers on Ceph-only nodes. Offline tests: `bash tests/test_ripartenza.sh`.
+
+Every MON host gets the Ceph admin CLI: `01b` installs `ceph-common` on the MONs other than node01 and adds the cephadm `_admin` label, so cephadm keeps `/etc/ceph/ceph.conf` and the admin keyring there. With node01 down you can still run `ceph` from node02/node03 (and the Ceph monitoring collector can run there). On an existing cluster: `sudo LAB_MODE=0 bash 01b_setup_ceph.sh --admin-mon`.
+
+`riavvia-docker-ceph` (Docker restart on one node, installed by `01b`) also works on nodes without a MON (computes and Ceph-only nodes from 6 nodes up): `01b` gives them a read-only key (`client.riavvia-docker`, `mon 'allow r'`, in `/etc/ceph/riavvia-docker/`) to check the quorum. Before, it stopped there unless `--forza`. Rerun `01b` once on an existing cluster to install it.
 
 It can also be run after a VIP failover or any short DB outage: when Galera is healthy it skips the recovery and only fixes Cinder and Masakari.
 
